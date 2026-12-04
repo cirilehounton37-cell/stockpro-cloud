@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "com.onrender.stockpro_cloud.twa",
+        "sha256_cert_fingerprints": ["16:CF:51:94:E9:B5:7F:1B:AF:CE:AE:50:97:FA:F8:90:2A:14:BF:EA:F7:B4:61:B6:53:F7:0D:37:B7:34:DA:86"]
+      }
+    }]
