@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>STOCKPRO CLOUD | Système de gestion commerciale et d'inventaire en ligne</title>
+  @include('partials.pwa-head')
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; }
     :root { --navy: #101d35; --navy-light: #172b49; --green: #18bd8b; --green-light: #42dfad; --gray: #aab8ca; }
@@ -153,6 +154,9 @@
         <button type="button" class="btn-primary btn-large" onclick="demarrerAcces('register')">Lancez-vous - Créer votre espace !</button>
         <button type="button" class="btn-secondary" onclick="demarrerAcces('login')">Accéder à mon espace</button>
       @endauth
+      <button type="button" data-pwa-install-btn onclick="installStockProPwa()" class="btn-secondary" style="border: 1px solid #cbd5e1;">
+        ↓ Installer l'application
+      </button>
     </div>
     <div class="hero-note">Application Cloud multi-entreprises • Calculs précis en FCFA • Accès multi-appareils sécurisé</div>
 
@@ -385,5 +389,6 @@
     @endif
   </script>
 
+  @include('partials.pwa-script')
 </body>
 </html>

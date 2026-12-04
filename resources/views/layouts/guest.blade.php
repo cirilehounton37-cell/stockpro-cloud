@@ -7,6 +7,8 @@
 
         <title>{{ config('app.name', 'STOCKPRO CLOUD') }}</title>
 
+        @include('partials.pwa-head')
+
         <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.bunny.net">
         <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700&display=swap" rel="stylesheet" />
@@ -31,5 +33,6 @@
                 <a href="{{ url('/') }}" class="hover:text-[#42dfad] underline">← Retour à l'accueil</a>
             </p>
         </div>
+        @include('partials.pwa-script')
     </body>
 </html>

@@ -1,0 +1,32 @@
+{
+  "name": "STOCKPRO CLOUD — Gestion Commerciale & Stock",
+  "short_name": "STOCKPRO",
+  "description": "Application SaaS de gestion commerciale, ventes, dettes clients, dépenses et inventaire en FCFA.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#101d35",
+  "theme_color": "#101d35",
+  "lang": "fr",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

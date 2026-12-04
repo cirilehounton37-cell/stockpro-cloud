@@ -204,6 +204,10 @@
                                 Paramètres entreprise
                             </a>
                         @endrole
+                        <button type="button" data-pwa-install-btn onclick="installStockProPwa()"
+                                class="w-full text-left flex items-center justify-between px-3.5 py-2 rounded-lg text-[15px] font-medium text-[#42dfad] hover:bg-[#101d35] transition">
+                            <span>Installer l'application</span>
+                        </button>
                         <form method="POST" action="{{ route('logout') }}" class="pt-1 border-t border-white/10">
                             @csrf
                             <button type="submit"
@@ -307,10 +311,16 @@
             </div>
         @endif
 
-        <div class="pt-3 border-t border-white/10 flex items-center justify-between gap-2">
-            <a href="{{ route('profile.edit') }}" class="px-3 py-2 rounded-lg bg-white/10 text-white text-xs font-semibold">
-                Profil ({{ $user->name }})
-            </a>
+        <div class="pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+                <a href="{{ route('profile.edit') }}" class="px-3 py-2 rounded-lg bg-white/10 text-white text-xs font-semibold">
+                    Profil ({{ $user->name }})
+                </a>
+                <button type="button" data-pwa-install-btn onclick="installStockProPwa()"
+                        class="px-3 py-2 rounded-lg bg-[#18bd8b] text-[#101d35] text-xs font-bold">
+                    Installer l'app
+                </button>
+            </div>
             <form method="POST" action="{{ route('logout') }}">
                 @csrf
                 <button type="submit" class="px-3 py-2 rounded-lg bg-red-500/80 text-white text-xs font-semibold">
