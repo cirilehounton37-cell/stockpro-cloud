@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd /var/www/html
+
+# Adapter le port Apache à la variable $PORT fournie par l'hébergeur (Render, Railway, Fly.io)
+PORT="${PORT:-80}"
+sed -ri "s/Listen [0-9]+/Listen ${PORT}/" /etc/apache2/ports.conf
+sed -ri "s/<VirtualHost \*:[0-9]+>/<VirtualHost *:${PORT}>/" /etc/apache2/sites-available/000-default.conf
+
+mkdir -p storage/app/public storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache
+chown -R www-data:www-data storage bootstrap/cache
+
+if [ -z "${APP_KEY:-}" ]; then
+    echo "[STOCKPRO] Attention: APP_KEY absent, génération temporaire..."
+    export APP_KEY="$(php artisan key:generate --show)"
+fi
+
+if [ ! -L public/storage ]; then
+    php artisan storage:link || true
+fi
+
+# Attendre brièvement la base de données si elle démarre en parallèle, puis migrer
+ATTEMPTS=0
+until php artisan migrate --force; do
+    ATTEMPTS=$((ATTEMPTS + 1))
+    if [ "$ATTEMPTS" -ge 10 ]; then
+        echo "[STOCKPRO] Échec de connexion ou migration base de données."
+        exit 1
+    fi
+    echo "[STOCKPRO] Base de données indisponible, nouvelle tentative dans 3s..."
+    sleep 3
+done
+
+# Seed initial uniquement si explicitement demandé via RUN_SEED=true
+if [ "${RUN_SEED:-false}" = "true" ]; then
+    php artisan db:seed --force
+fi
+
+php artisan optimize:clear
+php artisan config:cache
+php artisan route:cache
+php artisan view:cache
+
+exec apache2-foreground

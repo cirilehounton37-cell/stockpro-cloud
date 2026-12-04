@@ -1,0 +1,179 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\ProductRequest;
+use App\Models\Category;
+use App\Models\Product;
+use App\Models\Supplier;
+use App\Services\AuditService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\View\View;
+
+class ProductController extends Controller
+{
+    private const SORTABLE = [
+        'designation'    => 'designation',
+        'purchase_price' => 'purchase_price',
+        'sale_price'     => 'sale_price',
+        'stock_quantity' => 'stock_quantity',
+        'created_at'     => 'created_at',
+    ];
+
+    /**
+     * Liste des produits avec recherche, filtres et tri.
+     */
+    public function index(Request $request): View
+    {
+        $query = Product::query();
+
+        if ($request->boolean('archived')) {
+            $query = $query->withTrashed();
+        }
+
+        if ($search = trim((string) $request->input('search'))) {
+            $query->where(function ($q) use ($search) {
+                $q->where('designation', 'like', "%{$search}%")
+                    ->orWhere('reference', 'like', "%{$search}%")
+                    ->orWhere('barcode', 'like', "%{$search}%")
+                    ->orWhere('description', 'like', "%{$search}%");
+            });
+        }
+
+        if ($categoryId = $request->input('category_id')) {
+            $query->where('category_id', $categoryId);
+        }
+
+        if ($supplierId = $request->input('supplier_id')) {
+            $query->where('supplier_id', $supplierId);
+        }
+
+        if ($stock = $request->input('stock')) {
+            if ($stock === 'in_stock') {
+                $query->where('stock_quantity', '>', 0);
+            } elseif ($stock === 'low_stock') {
+                $query->where('stock_quantity', '>', 0)
+                    ->whereColumn('stock_quantity', '<=', 'stock_alert');
+            } elseif ($stock === 'out_of_stock') {
+                $query->where('stock_quantity', '<=', 0);
+            }
+        }
+
+        $sortKey = (string) $request->input('sort', 'designation');
+        $sortColumn = self::SORTABLE[$sortKey] ?? 'designation';
+        $direction = $request->input('dir') === 'desc' ? 'desc' : 'asc';
+
+        $products = $query->with(['category', 'supplier'])
+            ->orderBy($sortColumn, $direction)
+            ->paginate(15)
+            ->appends($request->except('page'));
+
+        $categories = Category::orderBy('name')->get();
+        $suppliers = Supplier::orderBy('name')->get(['id', 'name']);
+
+        return view('products.index', compact('products', 'categories', 'suppliers', 'sortKey', 'direction'));
+    }
+
+    /**
+     * Formulaire de création d'un produit.
+     */
+    public function create(): View
+    {
+        $categories = Category::orderBy('name')->get();
+        $suppliers = Supplier::orderBy('name')->get(['id', 'name']);
+
+        return view('products.create', compact('categories', 'suppliers'));
+    }
+
+    /**
+     * Enregistre un nouveau produit.
+     */
+    public function store(ProductRequest $request): RedirectResponse
+    {
+        $data = $request->validated();
+
+        if ($request->hasFile('photo')) {
+            $data['photo_path'] = $request->file('photo')->store('products', 'public');
+        }
+
+        $product = Product::create($data);
+
+        AuditService::log('product.created', "Ajout du produit {$product->designation}", $product);
+
+        return redirect()->route('products.index')->with('success', 'Produit créé avec succès');
+    }
+
+    /**
+     * Fiche détaillée d'un produit et historique des mouvements de stock.
+     */
+    public function show(Product $product): View
+    {
+        $product->load(['category', 'supplier']);
+        $movements = $product->stockMovements()
+            ->with('user:id,name')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->paginate(20);
+
+        return view('products.show', compact('product', 'movements'));
+    }
+
+    /**
+     * Formulaire de modification d'un produit.
+     */
+    public function edit(Product $product): View
+    {
+        $categories = Category::orderBy('name')->get();
+        $suppliers = Supplier::orderBy('name')->get(['id', 'name']);
+
+        return view('products.edit', compact('product', 'categories', 'suppliers'));
+    }
+
+    /**
+     * Met à jour un produit.
+     */
+    public function update(ProductRequest $request, Product $product): RedirectResponse
+    {
+        $data = $request->validated();
+
+        if ($request->hasFile('photo')) {
+            if ($product->photo_path && Storage::disk('public')->exists($product->photo_path)) {
+                Storage::disk('public')->delete($product->photo_path);
+            }
+            $data['photo_path'] = $request->file('photo')->store('products', 'public');
+        }
+
+        $product->update($data);
+
+        AuditService::log('product.updated', "Modification du produit {$product->designation}", $product);
+
+        return redirect()->route('products.show', $product)->with('success', 'Produit mis à jour');
+    }
+
+    /**
+     * Archive (soft-delete) un produit.
+     */
+    public function destroy(Product $product): RedirectResponse
+    {
+        $product->delete();
+
+        AuditService::log('product.archived', "Archivage du produit {$product->designation}", $product);
+
+        return back()->with('success', 'Produit archivé');
+    }
+
+    /**
+     * Restaure un produit archivé.
+     */
+    public function restore(string $id): RedirectResponse
+    {
+        $product = Product::withTrashed()->findOrFail($id);
+        $product->restore();
+
+        AuditService::log('product.restored', "Restauration du produit {$product->designation}", $product);
+
+        return back()->with('success', 'Produit restauré');
+    }
+}

@@ -1,0 +1,161 @@
+<x-app-layout>
+    <x-slot name="header">
+        <div class="flex items-center justify-between flex-wrap gap-3">
+            <h2 class="font-semibold text-xl text-gray-800 leading-tight">Produits</h2>
+            @can('products.manage')
+                <a href="{{ route('products.create') }}"
+                   class="inline-flex items-center px-4 py-2 bg-[#101d35] text-white text-xs font-semibold uppercase rounded-md hover:bg-[#172b49]">
+                    Nouveau produit
+                </a>
+            @endcan
+        </div>
+    </x-slot>
+
+    <div class="py-6">
+        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-4">
+            @if (session('success'))
+                <div class="p-3 bg-green-100 text-green-800 rounded">{{ session('success') }}</div>
+            @endif
+            @if (session('error'))
+                <div class="p-3 bg-red-100 text-red-800 rounded">{{ session('error') }}</div>
+            @endif
+
+            <form method="GET" action="{{ route('products.index') }}" class="grid grid-cols-1 md:grid-cols-6 gap-4 bg-white p-4 rounded-lg shadow-sm items-end">
+                <div class="md:col-span-2">
+                    <x-input-label for="search" value="Recherche (nom, réf., code-barres)" />
+                    <x-text-input id="search" name="search" type="text" class="mt-1 block w-full" :value="request('search')" />
+                </div>
+                <div>
+                    <x-input-label for="category_id" value="Catégorie" />
+                    <select id="category_id" name="category_id" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm text-sm">
+                        <option value="">Toutes</option>
+                        @foreach ($categories as $cat)
+                            <option value="{{ $cat->id }}" @selected(request('category_id') == $cat->id)>{{ $cat->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <x-input-label for="supplier_id" value="Fournisseur" />
+                    <select id="supplier_id" name="supplier_id" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm text-sm">
+                        <option value="">Tous</option>
+                        @foreach ($suppliers as $sup)
+                            <option value="{{ $sup->id }}" @selected(request('supplier_id') == $sup->id)>{{ $sup->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <x-input-label for="stock" value="Statut stock" />
+                    <select id="stock" name="stock" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm text-sm">
+                        <option value="">Tous</option>
+                        <option value="in_stock" @selected(request('stock') == 'in_stock')>En stock</option>
+                        <option value="low_stock" @selected(request('stock') == 'low_stock')>Stock faible</option>
+                        <option value="out_of_stock" @selected(request('stock') == 'out_of_stock')>Rupture</option>
+                    </select>
+                </div>
+                <div>
+                    <x-input-label for="sort" value="Trier par" />
+                    <select id="sort" name="sort" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm text-sm">
+                        <option value="designation" @selected($sortKey === 'designation')>Nom</option>
+                        <option value="sale_price" @selected($sortKey === 'sale_price')>Prix de vente</option>
+                        <option value="purchase_price" @selected($sortKey === 'purchase_price')>Prix d'achat</option>
+                        <option value="stock_quantity" @selected($sortKey === 'stock_quantity')>Quantité</option>
+                        <option value="created_at" @selected($sortKey === 'created_at')>Date d'ajout</option>
+                    </select>
+                </div>
+                <div class="md:col-span-6 flex flex-wrap items-center justify-between gap-3 pt-1">
+                    <div class="flex items-center gap-4">
+                        <select name="dir" class="rounded-md border-gray-300 shadow-sm text-sm">
+                            <option value="asc" @selected($direction === 'asc')>Ordre croissant</option>
+                            <option value="desc" @selected($direction === 'desc')>Ordre décroissant</option>
+                        </select>
+                        <label class="inline-flex items-center gap-2 text-sm text-gray-700">
+                            <input id="archived" name="archived" type="checkbox" value="1" class="rounded border-gray-300" @checked(request()->boolean('archived')) />
+                            Inclure archivés
+                        </label>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <a href="{{ route('products.index') }}" class="text-sm text-gray-600 hover:underline">Réinitialiser</a>
+                        <button type="submit" class="inline-flex items-center px-4 py-2 bg-[#101d35] rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-[#172b49]">
+                            Filtrer
+                        </button>
+                    </div>
+                </div>
+            </form>
+
+            <div class="bg-white shadow-sm sm:rounded-lg overflow-x-auto">
+                <table class="min-w-full text-sm">
+                    <thead class="bg-gray-50 text-left text-gray-600">
+                        <tr>
+                            <th class="px-4 py-3">Produit</th>
+                            <th class="px-4 py-3">Réf. / Code-barres</th>
+                            <th class="px-4 py-3">Catégorie</th>
+                            <th class="px-4 py-3">Fournisseur</th>
+                            <th class="px-4 py-3 text-right">Prix d'achat</th>
+                            <th class="px-4 py-3 text-right">Prix de vente</th>
+                            <th class="px-4 py-3 text-right">Stock</th>
+                            <th class="px-4 py-3 text-right">Alerte</th>
+                            <th class="px-4 py-3 text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y">
+                        @forelse ($products as $product)
+                            <tr class="hover:bg-gray-50">
+                                <td class="px-4 py-3">
+                                    <div class="flex items-center gap-3">
+                                        @if ($product->photo_path)
+                                            <img src="{{ Storage::url($product->photo_path) }}" alt="{{ $product->designation }}" class="h-10 w-10 rounded object-cover shrink-0" />
+                                        @endif
+                                        <div>
+                                            <a href="{{ route('products.show', $product) }}" class="font-medium text-[#101d35] hover:text-[#18bd8b] hover:underline">
+                                                {{ $product->designation }}
+                                            </a>
+                                            <div class="text-xs text-gray-500">{{ $product->unit }}</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="px-4 py-3 text-xs text-gray-600">
+                                    <div>{{ $product->reference ?? '—' }}</div>
+                                    <div>{{ $product->barcode ?? '' }}</div>
+                                </td>
+                                <td class="px-4 py-3">{{ $product->category->name ?? '—' }}</td>
+                                <td class="px-4 py-3">{{ $product->supplier->name ?? '—' }}</td>
+                                <td class="px-4 py-3 text-right whitespace-nowrap">{{ number_format($product->purchase_price, 0, ',', ' ') }} FCFA</td>
+                                <td class="px-4 py-3 text-right whitespace-nowrap font-medium">{{ number_format($product->sale_price, 0, ',', ' ') }} FCFA</td>
+                                <td class="px-4 py-3 text-right font-semibold {{ $product->stock_quantity <= 0 ? 'text-red-600' : ($product->stock_quantity <= $product->stock_alert ? 'text-amber-600' : 'text-emerald-700') }}">
+                                    {{ $product->stock_quantity }}
+                                </td>
+                                <td class="px-4 py-3 text-right text-gray-500">{{ $product->stock_alert }}</td>
+                                <td class="px-4 py-3 text-right whitespace-nowrap space-x-2">
+                                    @if ($product->trashed())
+                                        @can('products.manage')
+                                            <form method="POST" action="{{ route('products.restore', $product->id) }}" class="inline" onsubmit="return confirm('Restaurer ce produit ?');">
+                                                @csrf
+                                                <button type="submit" class="text-emerald-600 hover:underline font-medium">Restaurer</button>
+                                            </form>
+                                        @endcan
+                                    @else
+                                        <a href="{{ route('products.show', $product) }}" class="text-gray-700 hover:underline">Détails</a>
+                                        @can('products.manage')
+                                            <a href="{{ route('products.edit', $product) }}" class="text-blue-600 hover:underline">Modifier</a>
+                                            <form method="POST" action="{{ route('products.destroy', $product) }}" class="inline" onsubmit="return confirm('Archiver ce produit ?');">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="text-red-600 hover:underline">Archiver</button>
+                                            </form>
+                                        @endcan
+                                    @endif
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="9" class="px-4 py-8 text-center text-gray-500">Aucun produit trouvé.</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+
+            <div>{{ $products->links() }}</div>
+        </div>
+    </div>
+</x-app-layout>

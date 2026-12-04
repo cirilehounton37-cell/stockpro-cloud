@@ -1,0 +1,72 @@
+databases:
+  - name: stockpro-cloud-db
+    plan: free
+    databaseName: stockpro_cloud
+    user: stockpro
+
+services:
+  - type: web
+    name: stockpro-cloud
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /up
+    envVars:
+      - key: APP_NAME
+        value: STOCKPRO CLOUD
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_LOCALE
+        value: fr
+      - key: APP_FALLBACK_LOCALE
+        value: fr
+      - key: APP_KEY
+        sync: false
+      - key: APP_URL
+        sync: false
+      - key: LOG_CHANNEL
+        value: stderr
+      - key: SESSION_DRIVER
+        value: database
+      - key: SESSION_SECURE_COOKIE
+        value: "true"
+      - key: CACHE_STORE
+        value: database
+      - key: QUEUE_CONNECTION
+        value: sync
+      - key: FILESYSTEM_DISK
+        value: public
+      - key: RUN_SEED
+        value: "true"
+      - key: SUPER_ADMIN_EMAIL
+        value: superadmin@stockpro.cloud
+      - key: SUPER_ADMIN_PASSWORD
+        sync: false
+      - key: ADMIN_EMAIL
+        value: admin@stockpro.cloud
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: DB_CONNECTION
+        value: pgsql
+      - key: DB_HOST
+        fromDatabase:
+          name: stockpro-cloud-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: stockpro-cloud-db
+          property: port
+      - key: DB_DATABASE
+        fromDatabase:
+          name: stockpro-cloud-db
+          property: database
+      - key: DB_USERNAME
+        fromDatabase:
+          name: stockpro-cloud-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: stockpro-cloud-db
+          property: password
