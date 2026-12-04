@@ -1,10 +1,10 @@
-const CACHE_NAME = 'stockpro-static-v1';
+const CACHE_NAME = 'stockpro-static-v2';
 const STATIC_ASSETS = [
   '/manifest.webmanifest',
-  '/icons/icon-192.png',
-  '/icons/icon-512.png',
-  '/icons/icon.svg',
-  '/icons/apple-touch-icon.png',
+  '/pwa/icon-192.png',
+  '/pwa/icon-512.png',
+  '/pwa/icon.svg',
+  '/pwa/apple-touch-icon.png',
 ];
 
 self.addEventListener('install', (event) => {
@@ -21,7 +21,7 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Ne mettre en cache que les ressources statiques (/build/ et /icons/) pour ne jamais figer de sessions ou jetons CSRF.
+// Ne mettre en cache que les ressources statiques (/build/ et /pwa/) pour ne jamais figer de sessions ou jetons CSRF.
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') {
@@ -35,7 +35,7 @@ self.addEventListener('fetch', (event) => {
 
   const isStaticAsset =
     url.pathname.startsWith('/build/') ||
-    url.pathname.startsWith('/icons/') ||
+    url.pathname.startsWith('/pwa/') ||
     url.pathname === '/manifest.webmanifest';
 
   if (!isStaticAsset) {

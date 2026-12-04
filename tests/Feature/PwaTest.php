@@ -16,15 +16,16 @@ class PwaTest extends TestCase
 
         $manifest = json_decode((string) file_get_contents($manifestPath), true);
         $this->assertIsArray($manifest);
+        $this->assertSame('/', $manifest['id'] ?? null);
         $this->assertSame('STOCKPRO', $manifest['short_name'] ?? null);
         $this->assertSame('standalone', $manifest['display'] ?? null);
         $this->assertSame('#101d35', $manifest['theme_color'] ?? null);
 
         $this->assertFileExists(public_path('sw.js'));
-        $this->assertFileExists(public_path('icons/icon-192.png'));
-        $this->assertFileExists(public_path('icons/icon-512.png'));
-        $this->assertFileExists(public_path('icons/apple-touch-icon.png'));
-        $this->assertFileExists(public_path('icons/icon.svg'));
+        $this->assertFileExists(public_path('pwa/icon-192.png'));
+        $this->assertFileExists(public_path('pwa/icon-512.png'));
+        $this->assertFileExists(public_path('pwa/apple-touch-icon.png'));
+        $this->assertFileExists(public_path('pwa/icon.svg'));
     }
 
     public function test_welcome_and_login_pages_expose_pwa_manifest_and_install_action(): void
@@ -32,6 +33,7 @@ class PwaTest extends TestCase
         $home = $this->get('/');
         $home->assertOk();
         $home->assertSee('manifest.webmanifest', false);
+        $home->assertSee('/pwa/icon-192.png', false);
         $home->assertSee('installStockProPwa()', false);
         $home->assertSee("Installer l'application", false);
 
