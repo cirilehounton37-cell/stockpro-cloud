@@ -1,5 +1,5 @@
 # Stage 1 : Build des assets frontend (Tailwind CSS, Chart.js, Alpine.js)
-FROM node:20-alpine AS frontend
+FROM node:22-alpine AS frontend
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
@@ -8,18 +8,7 @@ COPY public ./public
 COPY vite.config.js tailwind.config.js postcss.config.js ./
 RUN npm run build
 
-# Stage 2 : Dépendances PHP de production
-FROM composer:2 AS vendor
-WORKDIR /app
-COPY composer.json composer.lock ./
-RUN composer install \
-    --no-dev \
-    --no-scripts \
-    --no-interaction \
-    --prefer-dist \
-    --optimize-autoloader
-
-# Stage 3 : Runtime PHP 8.3 + Apache
+# Stage 2 : Runtime PHP 8.3 + Apache + Composer
 FROM php:8.3-apache
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -32,6 +21,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libicu-dev \
     libxml2-dev \
     libsqlite3-dev \
+    git \
     unzip \
     && docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp \
     && docker-php-ext-install -j"$(nproc)" \
@@ -46,6 +36,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         pcntl \
     && a2enmod rewrite headers \
     && rm -rf /var/lib/apt/lists/*
+
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 # Configuration Apache sur /var/www/html/public
 ENV APACHE_DOCUMENT_ROOT=/var/www/html/public
@@ -67,8 +59,15 @@ RUN { \
 
 WORKDIR /var/www/html
 
+COPY composer.json composer.lock ./
+RUN composer install \
+    --no-dev \
+    --no-scripts \
+    --no-interaction \
+    --prefer-dist \
+    --optimize-autoloader
+
 COPY . .
-COPY --from=vendor /app/vendor ./vendor
 COPY --from=frontend /app/public/build ./public/build
 
 COPY docker/entrypoint.sh /usr/local/bin/stockpro-entrypoint.sh
