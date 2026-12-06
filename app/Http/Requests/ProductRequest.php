@@ -20,6 +20,7 @@ class ProductRequest extends FormRequest
 
         return [
             'designation' => ['required', 'string', 'max:255'],
+            'brand'       => ['nullable', 'string', 'max:100'],
             'description' => ['nullable', 'string'],
             'reference'   => [
                 'nullable',

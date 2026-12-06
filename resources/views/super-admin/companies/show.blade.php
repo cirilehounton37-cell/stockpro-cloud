@@ -34,31 +34,6 @@
             </div>
 
             <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
-                <h2 class="font-bold text-[#101d35] mb-3">Abonnement / Offre (prêt SaaS)</h2>
-                <form method="POST" action="{{ route('super-admin.companies.update-plan', $company) }}" class="space-y-3 text-sm">
-                    @csrf
-                    @method('PUT')
-                    <div>
-                        <label for="plan_code" class="block text-xs font-semibold text-slate-600 mb-1">Plan</label>
-                        <select id="plan_code" name="plan_code" class="w-full rounded-lg border-slate-300 text-sm">
-                            @foreach (['free' => 'Gratuit', 'starter' => 'Starter', 'pro' => 'Pro', 'enterprise' => 'Entreprise'] as $code => $label)
-                                <option value="{{ $code }}" @selected($company->plan_code === $code)>{{ $label }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div>
-                        <label for="subscription_ends_at" class="block text-xs font-semibold text-slate-600 mb-1">Échéance abonnement</label>
-                        <input id="subscription_ends_at" name="subscription_ends_at" type="date"
-                               value="{{ $company->subscription_ends_at?->format('Y-m-d') }}"
-                               class="w-full rounded-lg border-slate-300 text-sm">
-                    </div>
-                    <button type="submit" class="px-4 py-2 bg-[#101d35] text-white text-xs font-bold uppercase rounded-lg hover:bg-[#172b49]">
-                        Mettre à jour le plan
-                    </button>
-                </form>
-            </div>
-
-            <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
                 <h2 class="font-bold text-[#101d35] mb-2">Accès support exceptionnel</h2>
                 <p class="text-xs text-slate-500 mb-3">Toute demande d'intervention support sur cet espace est obligatoirement motivée et journalisée.</p>
                 <form method="POST" action="{{ route('super-admin.companies.support-access', $company) }}" class="space-y-3 text-sm">

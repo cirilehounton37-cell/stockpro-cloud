@@ -55,6 +55,8 @@ Route::middleware(['auth', 'tenant'])->group(function () {
     // ---- Produits ----
     Route::get('products', [ProductController::class, 'index'])
         ->middleware('permission:products.view')->name('products.index');
+    Route::get('products/export-excel', [ProductController::class, 'exportExcel'])
+        ->middleware('permission:products.view')->name('products.export-excel');
 
     Route::middleware('permission:products.manage')->group(function () {
         Route::resource('products', ProductController::class)->except(['index', 'show']);
@@ -115,6 +117,8 @@ Route::middleware(['auth', 'tenant'])->group(function () {
         Route::post('purchases', [PurchaseController::class, 'store'])->name('purchases.store');
         Route::get('purchases/{purchase}', [PurchaseController::class, 'show'])->name('purchases.show');
         Route::get('purchases/{purchase}/invoice', [PurchaseController::class, 'invoice'])->name('purchases.invoice');
+        Route::get('purchases/{purchase}/receipt', [PurchaseController::class, 'receipt'])->name('purchases.receipt');
+        Route::post('purchases/{purchase}/receive', [PurchaseController::class, 'receive'])->name('purchases.receive');
         Route::post('purchases/{purchase}/cancel', [PurchaseController::class, 'cancel'])->name('purchases.cancel');
         Route::post('purchases/{purchase}/pay', [PurchaseController::class, 'pay'])->name('purchases.pay');
     });
@@ -149,7 +153,11 @@ Route::middleware(['auth', 'tenant'])->group(function () {
 
     // ---- Import Excel (Clients & Ventes) ----
     Route::get('imports', [ImportController::class, 'index'])
-        ->middleware('permission:clients.create|sales.create')->name('imports.index');
+        ->middleware('permission:clients.create|sales.create|products.manage')->name('imports.index');
+    Route::get('imports/templates/products', [ImportController::class, 'downloadProductTemplate'])
+        ->middleware('permission:products.manage')->name('imports.templates.products');
+    Route::post('imports/products', [ImportController::class, 'importProducts'])
+        ->middleware('permission:products.manage')->name('imports.products');
     Route::get('imports/templates/clients', [ImportController::class, 'downloadClientTemplate'])
         ->middleware('permission:clients.create')->name('imports.templates.clients');
     Route::get('imports/templates/sales', [ImportController::class, 'downloadSaleTemplate'])
@@ -179,6 +187,7 @@ Route::middleware(['auth', 'tenant'])->group(function () {
         Route::post('settings/payment-methods/{paymentMethod}/toggle', [SettingController::class, 'togglePaymentMethod'])->name('settings.payment-methods.toggle');
         Route::post('settings/payment-methods/{paymentMethod}/default', [SettingController::class, 'setDefaultPaymentMethod'])->name('settings.payment-methods.default');
         Route::get('settings/backup', [SettingController::class, 'backup'])->name('settings.backup');
+        Route::post('settings/restore', [SettingController::class, 'restore'])->name('settings.restore');
     });
 });
 

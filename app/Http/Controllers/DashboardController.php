@@ -24,16 +24,22 @@ class DashboardController extends Controller
 
         $today = Carbon::today();
         $now = Carbon::now();
+        $weekStart = Carbon::now()->startOfWeek();
         $monthStart = Carbon::now()->startOfMonth();
+        $yearStart = Carbon::now()->startOfYear();
 
         $baseSales = fn () => Sale::where('status', 'completed')
             ->when(! $isManager, fn ($q) => $q->where('user_id', $user->id));
 
         // 1. Chiffre d'affaires & ventes
         $revenueToday = (int) $baseSales()->where('created_at', '>=', $today)->sum('total_amount');
+        $revenueWeek = (int) $baseSales()->where('created_at', '>=', $weekStart)->sum('total_amount');
         $revenueMonth = (int) $baseSales()->where('created_at', '>=', $monthStart)->sum('total_amount');
+        $revenueYear = (int) $baseSales()->where('created_at', '>=', $yearStart)->sum('total_amount');
         $salesCountToday = (int) $baseSales()->where('created_at', '>=', $today)->count();
+        $salesCountWeek = (int) $baseSales()->where('created_at', '>=', $weekStart)->count();
         $salesCountMonth = (int) $baseSales()->where('created_at', '>=', $monthStart)->count();
+        $salesCountYear = (int) $baseSales()->where('created_at', '>=', $yearStart)->count();
 
         // 2. Produits & Stocks
         $totalProducts = Product::count();
@@ -135,12 +141,31 @@ class DashboardController extends Controller
             ->limit(8)
             ->get(['id', 'designation', 'stock_quantity', 'stock_alert', 'unit']);
 
+        $overdueSalesCount = $isManager
+            ? Sale::where('status', 'completed')->where('balance_due', '>', 0)->whereNotNull('due_date')->whereDate('due_date', '<', $today)->count()
+            : 0;
+        $overdueSalesAmount = $isManager
+            ? (int) Sale::where('status', 'completed')->where('balance_due', '>', 0)->whereNotNull('due_date')->whereDate('due_date', '<', $today)->sum('balance_due')
+            : 0;
+        $overdueDebtsCount = $isManager
+            ? \App\Models\CustomerDebt::whereIn('status', ['unpaid', 'partial'])->whereNotNull('due_date')->whereDate('due_date', '<', $today)->count()
+            : 0;
+        $overdueDebtsAmount = $isManager
+            ? (int) \App\Models\CustomerDebt::whereIn('status', ['unpaid', 'partial'])->whereNotNull('due_date')->whereDate('due_date', '<', $today)->sum('balance_due')
+            : 0;
+        $overdueCount = $overdueSalesCount + $overdueDebtsCount;
+        $overdueAmount = $overdueSalesAmount + $overdueDebtsAmount;
+
         return view('dashboard', compact(
             'isManager',
             'revenueToday',
+            'revenueWeek',
             'revenueMonth',
+            'revenueYear',
             'salesCountToday',
+            'salesCountWeek',
             'salesCountMonth',
+            'salesCountYear',
             'totalProducts',
             'inStockCount',
             'lowStockCount',
@@ -152,6 +177,8 @@ class DashboardController extends Controller
             'todayFinance',
             'receivables',
             'supplierPayables',
+            'overdueCount',
+            'overdueAmount',
             'dailySeries',
             'weeklySeries',
             'monthlySeries',

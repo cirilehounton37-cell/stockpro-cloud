@@ -42,6 +42,7 @@
                             <h3 class="text-lg font-bold text-[#101d35]">{{ $product->designation }}</h3>
                             <div class="text-gray-600">
                                 <strong>Catégorie :</strong> {{ $product->category->name ?? '—' }} ·
+                                <strong>Marque :</strong> {{ $product->brand ?: '—' }} ·
                                 <strong>Fournisseur :</strong> {{ $product->supplier->name ?? '—' }}
                             </div>
                             <div class="text-gray-600">

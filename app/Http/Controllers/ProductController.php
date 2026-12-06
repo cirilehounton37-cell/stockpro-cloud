@@ -2,15 +2,18 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\ArrayReportExport;
 use App\Http\Requests\ProductRequest;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\Supplier;
 use App\Services\AuditService;
+use App\Support\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Maatwebsite\Excel\Facades\Excel;
 
 class ProductController extends Controller
 {
@@ -36,6 +39,7 @@ class ProductController extends Controller
         if ($search = trim((string) $request->input('search'))) {
             $query->where(function ($q) use ($search) {
                 $q->where('designation', 'like', "%{$search}%")
+                    ->orWhere('brand', 'like', "%{$search}%")
                     ->orWhere('reference', 'like', "%{$search}%")
                     ->orWhere('barcode', 'like', "%{$search}%")
                     ->orWhere('description', 'like', "%{$search}%");
@@ -95,7 +99,7 @@ class ProductController extends Controller
         $data = $request->validated();
 
         if ($request->hasFile('photo')) {
-            $data['photo_path'] = $request->file('photo')->store('products', 'public');
+            $data['photo_path'] = $request->file('photo')->store('products/' . TenantContext::id(), 'public');
         }
 
         $product = Product::create($data);
@@ -142,7 +146,7 @@ class ProductController extends Controller
             if ($product->photo_path && Storage::disk('public')->exists($product->photo_path)) {
                 Storage::disk('public')->delete($product->photo_path);
             }
-            $data['photo_path'] = $request->file('photo')->store('products', 'public');
+            $data['photo_path'] = $request->file('photo')->store('products/' . TenantContext::id(), 'public');
         }
 
         $product->update($data);
@@ -150,6 +154,38 @@ class ProductController extends Controller
         AuditService::log('product.updated', "Modification du produit {$product->designation}", $product);
 
         return redirect()->route('products.show', $product)->with('success', 'Produit mis à jour');
+    }
+
+    /**
+     * Exporte le catalogue produits en Excel.
+     */
+    public function exportExcel()
+    {
+        $products = Product::with(['category:id,name', 'supplier:id,name'])
+            ->orderBy('designation')
+            ->get();
+
+        $rows = $products->map(fn ($p) => [
+            $p->designation,
+            $p->brand ?? '',
+            $p->category->name ?? '',
+            $p->reference ?? '',
+            $p->barcode ?? '',
+            (int) $p->purchase_price,
+            (int) $p->sale_price,
+            (int) $p->sale_price - (int) $p->purchase_price,
+            (int) $p->stock_quantity,
+            (int) $p->stock_alert,
+            $p->unit,
+        ])->all();
+
+        $export = new ArrayReportExport(
+            ['Désignation', 'Marque', 'Catégorie', 'Référence', 'Code-barres', "Prix d'achat (FCFA)", 'Prix de vente (FCFA)', 'Marge unitaire (FCFA)', 'Stock', 'Seuil alerte', 'Unité'],
+            $rows,
+            'Produits'
+        );
+
+        return Excel::download($export, 'catalogue-produits-' . now()->format('Ymd') . '.xlsx');
     }
 
     /**

@@ -9,15 +9,23 @@
                 <div class="mb-4 p-3 bg-red-100 text-red-800 rounded">{{ session('error') }}</div>
             @endif
 
-            <form method="POST" action="{{ route('products.update', $product) }}" enctype="multipart/form-data" class="bg-white shadow-sm rounded-lg p-6 space-y-4">
+            <form method="POST" action="{{ route('products.update', $product) }}" enctype="multipart/form-data"
+                  x-data="{ purchase: {{ (int) old('purchase_price', $product->purchase_price) }}, sale: {{ (int) old('sale_price', $product->sale_price) }} }"
+                  class="bg-white shadow-sm rounded-lg p-6 space-y-4">
                 @csrf
                 @method('PUT')
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div class="md:col-span-2">
+                    <div>
                         <x-input-label for="designation" value="Désignation *" />
                         <x-text-input id="designation" name="designation" type="text" class="mt-1 block w-full" :value="old('designation', $product->designation)" required />
                         <x-input-error :messages="$errors->get('designation')" class="mt-2" />
+                    </div>
+
+                    <div>
+                        <x-input-label for="brand" value="Marque" />
+                        <x-text-input id="brand" name="brand" type="text" class="mt-1 block w-full" :value="old('brand', $product->brand)" placeholder="Ex: HP, Samsung, Nestlé..." />
+                        <x-input-error :messages="$errors->get('brand')" class="mt-2" />
                     </div>
 
                     <div>
@@ -56,14 +64,17 @@
 
                     <div>
                         <x-input-label for="purchase_price" value="Prix d'achat (FCFA) *" />
-                        <x-text-input id="purchase_price" name="purchase_price" type="number" min="0" class="mt-1 block w-full" :value="old('purchase_price', $product->purchase_price)" required />
+                        <x-text-input id="purchase_price" name="purchase_price" type="number" min="0" x-model.number="purchase" class="mt-1 block w-full" :value="old('purchase_price', $product->purchase_price)" required />
                         <x-input-error :messages="$errors->get('purchase_price')" class="mt-2" />
                     </div>
 
                     <div>
                         <x-input-label for="sale_price" value="Prix de vente (FCFA) *" />
-                        <x-text-input id="sale_price" name="sale_price" type="number" min="0" class="mt-1 block w-full" :value="old('sale_price', $product->sale_price)" required />
+                        <x-text-input id="sale_price" name="sale_price" type="number" min="0" x-model.number="sale" class="mt-1 block w-full" :value="old('sale_price', $product->sale_price)" required />
                         <x-input-error :messages="$errors->get('sale_price')" class="mt-2" />
+                        <p class="mt-1 text-xs font-semibold" :class="(sale - purchase) >= 0 ? 'text-emerald-700' : 'text-red-600'">
+                            Marge unitaire : <span x-text="(Number(sale || 0) - Number(purchase || 0)).toLocaleString('fr-FR')"></span> FCFA
+                        </p>
                     </div>
 
                     <div>

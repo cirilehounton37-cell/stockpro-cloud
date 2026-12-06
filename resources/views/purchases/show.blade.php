@@ -18,6 +18,21 @@
             <h2 class="font-semibold text-xl text-gray-800 leading-tight">Achat {{ $purchase->reference }}</h2>
             <div class="flex items-center gap-3">
                 <a href="{{ route('purchases.index') }}" class="text-sm text-gray-600 hover:underline">Retour à l'historique</a>
+                @if ($purchase->status === 'ordered')
+                    <form method="POST" action="{{ route('purchases.receive', $purchase) }}" class="inline">
+                        @csrf
+                        <button type="submit"
+                                class="inline-flex items-center px-4 py-2 bg-[#101d35] text-white text-xs font-bold uppercase rounded-md hover:bg-[#172b49]">
+                            Réceptionner la marchandise
+                        </button>
+                    </form>
+                @endif
+                @if ($purchase->status === 'received')
+                    <a href="{{ route('purchases.receipt', $purchase) }}" target="_blank"
+                       class="inline-flex items-center px-4 py-2 bg-[#101d35] text-white text-xs font-bold uppercase rounded-md hover:bg-[#172b49]">
+                        Bon de réception PDF
+                    </a>
+                @endif
                 <a href="{{ route('purchases.invoice', $purchase) }}" target="_blank"
                    class="inline-flex items-center px-4 py-2 bg-[#18bd8b] text-[#101d35] text-xs font-bold uppercase rounded-md hover:bg-[#42dfad]">
                     Facture d'achat PDF
@@ -55,6 +70,8 @@
                         <strong>Statut :</strong>
                         @if ($purchase->status === 'received')
                             <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">Reçu</span>
+                        @elseif ($purchase->status === 'ordered')
+                            <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-amber-100 text-amber-800">Bon de commande</span>
                         @else
                             <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800">Annulé</span>
                         @endif

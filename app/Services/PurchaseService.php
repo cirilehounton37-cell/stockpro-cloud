@@ -62,37 +62,43 @@ class PurchaseService
             $next = $last ? ((int) substr($last, -4)) + 1 : 1;
             $reference = sprintf('ACH-%s-%04d', $year, $next);
 
-            // 3. Créer l'achat
+            $status = (!empty($data['order_only']) || ($data['status'] ?? 'received') === 'ordered')
+                ? 'ordered'
+                : 'received';
+
+            // 3. Créer l'achat ou le bon de commande
             $purchase = Purchase::create([
                 'reference'    => $reference,
                 'supplier_id'  => $data['supplier_id'],
                 'user_id'      => $user->id,
-                'status'       => 'received',
+                'status'       => $status,
                 'total_amount' => $total,
                 'amount_paid'  => $amountPaid,
                 'balance_due'  => $balanceDue,
                 'due_date'     => $balanceDue > 0 ? ($data['due_date'] ?? null) : null,
             ]);
 
-            // 4. Lignes, stock et prix d'achat
+            // 4. Lignes, et entrée en stock uniquement si déjà réceptionné
             $stockService = app(StockService::class);
 
             foreach ($lines as $line) {
                 $line['purchase_id'] = $purchase->id;
                 PurchaseItem::create($line);
 
-                $stockService->increase(
-                    $line['product_id'],
-                    $line['quantity'],
-                    'IN',
-                    'Achat ' . $reference,
-                    'purchase',
-                    $purchase->id,
-                    $user->id
-                );
+                if ($status === 'received') {
+                    $stockService->increase(
+                        $line['product_id'],
+                        $line['quantity'],
+                        'IN',
+                        'Achat ' . $reference,
+                        'purchase',
+                        $purchase->id,
+                        $user->id
+                    );
 
-                // Le prix d'achat du produit devient celui de cette réception
-                Product::whereKey($line['product_id'])->update(['purchase_price' => $line['unit_cost']]);
+                    // Le prix d'achat du produit devient celui de cette réception
+                    Product::whereKey($line['product_id'])->update(['purchase_price' => $line['unit_cost']]);
+                }
             }
 
             // 5. Paiement initial au fournisseur (s'il y en a un)
@@ -169,6 +175,48 @@ class PurchaseService
                 "Annulation de l'achat {$purchase->reference}",
                 $purchase
             );
+        });
+    }
+
+    /**
+     * Réceptionne un bon de commande en attente et entre les produits en stock.
+     */
+    public function receivePurchase(Purchase $purchase, User $user): Purchase
+    {
+        return DB::transaction(function () use ($purchase, $user) {
+            $purchase = Purchase::lockForUpdate()->findOrFail($purchase->id);
+
+            if ($purchase->status !== 'ordered') {
+                throw new \Exception('Seul un bon de commande en attente peut être réceptionné.');
+            }
+
+            $stockService = app(StockService::class);
+            $items = $purchase->items()->get();
+
+            foreach ($items as $item) {
+                $stockService->increase(
+                    $item->product_id,
+                    $item->quantity,
+                    'IN',
+                    'Réception ' . $purchase->reference,
+                    'purchase',
+                    $purchase->id,
+                    $user->id
+                );
+
+                Product::whereKey($item->product_id)->update(['purchase_price' => $item->unit_cost]);
+            }
+
+            $purchase->status = 'received';
+            $purchase->save();
+
+            AuditService::log(
+                'purchase.received',
+                "Réception des marchandises pour le bon de commande {$purchase->reference}",
+                $purchase
+            );
+
+            return $purchase;
         });
     }
 }

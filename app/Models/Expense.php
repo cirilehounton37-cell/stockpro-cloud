@@ -19,6 +19,7 @@ class Expense extends Model
         'payment_method',
         'expense_date',
         'reference',
+        'attachment_path',
         'description',
     ];
 

@@ -148,6 +148,11 @@
                             <input id="due_date" name="due_date" type="date" value="{{ old('due_date') }}"
                                    class="mt-1 block w-full border-gray-300 rounded-md shadow-sm text-sm">
                         </div>
+                        <label class="flex items-start gap-2 text-xs text-gray-700 pt-1 cursor-pointer">
+                            <input type="checkbox" name="order_only" value="1" @checked(old('order_only'))
+                                   class="mt-0.5 rounded border-gray-300 text-[#18bd8b] focus:ring-[#18bd8b]">
+                            <span>Enregistrer comme <strong>Bon de commande</strong> (en attente, sans entrée en stock immédiate)</span>
+                        </label>
                     </div>
 
                     <div class="space-y-4">

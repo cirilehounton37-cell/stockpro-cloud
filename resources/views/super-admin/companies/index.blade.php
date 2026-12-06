@@ -30,7 +30,6 @@
                     <tr>
                         <th class="px-4 py-3">Entreprise</th>
                         <th class="px-4 py-3">Contact</th>
-                        <th class="px-4 py-3">Plan</th>
                         <th class="px-4 py-3 text-center">Utilisateurs</th>
                         <th class="px-4 py-3">Statut</th>
                         <th class="px-4 py-3">Inscrite le</th>
@@ -45,7 +44,6 @@
                                 <div>{{ $company->email ?: '—' }}</div>
                                 <div>{{ $company->phone ?: '—' }}</div>
                             </td>
-                            <td class="px-4 py-3 uppercase text-xs font-bold">{{ $company->plan_code }}</td>
                             <td class="px-4 py-3 text-center">{{ $company->users_count }}</td>
                             <td class="px-4 py-3">
                                 <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold {{ $company->isActive() ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800' }}">

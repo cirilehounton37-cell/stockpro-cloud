@@ -102,6 +102,99 @@ class ExcelImportService
     }
 
     /**
+     * Importe un catalogue de produits depuis un fichier Excel (.xlsx, .xls, .csv).
+     *
+     * @return array{created: int, updated: int, skipped: int, errors: array<int, string>}
+     */
+    public function importProducts(UploadedFile $file, User $user): array
+    {
+        $rows = $this->readRows($file);
+
+        $created = 0;
+        $updated = 0;
+        $skipped = 0;
+        $errors = [];
+
+        DB::transaction(function () use ($rows, &$created, &$updated, &$skipped, &$errors): void {
+            $defaultCategory = null;
+
+            foreach ($rows as $rowNumber => $row) {
+                $designation = $this->firstFilled($row, ['designation', 'produit', 'nom', 'article', 'product', 'libelle']);
+                if ($designation === '') {
+                    $skipped++;
+                    $errors[] = "Ligne {$rowNumber} : désignation du produit manquante.";
+                    continue;
+                }
+
+                $brand = $this->firstFilled($row, ['marque', 'brand']);
+                $categoryName = $this->firstFilled($row, ['categorie', 'category', 'famille']);
+                $reference = $this->firstFilled($row, ['reference', 'ref', 'sku']);
+                $barcode = $this->firstFilled($row, ['code_barres', 'code_barre', 'barcode', 'ean']);
+                $purchasePrice = max(0, $this->parseInt($this->firstFilled($row, ['prix_achat', 'prix_d_achat', 'pa', 'purchase_price']), 0));
+                $salePrice = max(0, $this->parseInt($this->firstFilled($row, ['prix_vente', 'prix_de_vente', 'prix', 'pv', 'sale_price']), 0));
+                $stockQty = max(0, $this->parseInt($this->firstFilled($row, ['stock', 'quantite', 'qte', 'stock_quantity']), 0));
+                $stockAlert = max(0, $this->parseInt($this->firstFilled($row, ['seuil', 'seuil_alerte', 'stock_minimum', 'stock_alert']), 5));
+                $unit = $this->firstFilled($row, ['unite', 'unit']) ?: 'pcs';
+
+                if ($categoryName !== '') {
+                    $slug = Str::slug(Str::ascii($categoryName)) ?: 'categorie';
+                    $category = Category::firstOrCreate(['slug' => $slug], ['name' => $categoryName]);
+                } else {
+                    $defaultCategory ??= Category::firstOrCreate(
+                        ['slug' => 'import-excel'],
+                        ['name' => 'Import Excel', 'description' => 'Catégorie par défaut pour les imports']
+                    );
+                    $category = $defaultCategory;
+                }
+
+                $existing = $this->findProduct($reference, $designation);
+                if (!$existing && $barcode !== '') {
+                    $existing = Product::where('barcode', $barcode)->first();
+                }
+
+                if ($existing) {
+                    $existing->update([
+                        'brand'          => $brand !== '' ? $brand : $existing->brand,
+                        'purchase_price' => $purchasePrice > 0 ? $purchasePrice : $existing->purchase_price,
+                        'sale_price'     => $salePrice > 0 ? $salePrice : $existing->sale_price,
+                        'stock_alert'    => $stockAlert,
+                    ]);
+                    $updated++;
+                    continue;
+                }
+
+                $safeRef = $reference !== '' ? $this->uniqueReference($reference) : $this->uniqueReference($designation);
+                $safeBarcode = ($barcode !== '' && !Product::withTrashed()->where('barcode', $barcode)->exists()) ? $barcode : null;
+
+                Product::create([
+                    'category_id'    => $category->id,
+                    'designation'    => $designation,
+                    'brand'          => $brand !== '' ? $brand : null,
+                    'reference'      => $safeRef,
+                    'barcode'        => $safeBarcode,
+                    'purchase_price' => $purchasePrice,
+                    'sale_price'     => $salePrice,
+                    'stock_quantity' => $stockQty,
+                    'stock_alert'    => $stockAlert,
+                    'unit'           => $unit,
+                ]);
+                $created++;
+            }
+        });
+
+        AuditService::log(
+            'import.products',
+            "Import Excel produits : {$created} créés, {$updated} mis à jour, {$skipped} ignorés",
+            null,
+            compact('created', 'updated', 'skipped'),
+            $user->company_id,
+            $user->id
+        );
+
+        return compact('created', 'updated', 'skipped', 'errors');
+    }
+
+    /**
      * Importe des ventes depuis un fichier Excel (.xlsx, .xls, .csv).
      *
      * @return array{sales_created: int, items_created: int, clients_created: int, skipped: int, errors: array<int, string>}

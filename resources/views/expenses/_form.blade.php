@@ -43,11 +43,23 @@
         <x-input-error :messages="$errors->get('payment_method')" class="mt-2" />
     </div>
 
-    <div class="md:col-span-2">
-        <x-input-label for="reference" value="Référence / Pièce justificative (facultatif)" />
+    <div>
+        <x-input-label for="reference" value="Référence (facultatif)" />
         <x-text-input id="reference" name="reference" type="text" class="mt-1 block w-full"
                       :value="old('reference', $expense->reference ?? '')" />
         <x-input-error :messages="$errors->get('reference')" class="mt-2" />
+    </div>
+
+    <div>
+        <x-input-label for="attachment" value="Justificatif (image ou PDF, max 4 Mo)" />
+        <input id="attachment" name="attachment" type="file" accept=".jpg,.jpeg,.png,.webp,.pdf"
+               class="mt-1 block w-full text-sm text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-[#101d35] file:text-white hover:file:bg-[#172b49]" />
+        @if (!empty($expense?->attachment_path))
+            <a href="{{ Storage::url($expense->attachment_path) }}" target="_blank" class="inline-block mt-1 text-xs text-emerald-700 font-semibold hover:underline">
+                Voir le justificatif actuel →
+            </a>
+        @endif
+        <x-input-error :messages="$errors->get('attachment')" class="mt-2" />
     </div>
 
     <div class="md:col-span-2">

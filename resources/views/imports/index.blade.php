@@ -155,6 +155,37 @@
                     </div>
                 </div>
             @endcan
+
+            {{-- Carte 3 : Importer des Produits --}}
+            @can('products.manage')
+                <div class="xl:col-span-2 bg-white rounded-xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
+                    <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-3">
+                        <div>
+                            <h2 class="text-lg font-bold text-[#101d35]">3. Importer votre Catalogue Produits</h2>
+                            <p class="text-xs text-slate-500">Importez vos articles en masse (désignation, marque, catégorie, référence, code-barres, prix achat/vente, stock initial et seuil).</p>
+                        </div>
+                        <a href="{{ route('imports.templates.products') }}"
+                           class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-[#101d35] text-xs font-semibold transition">
+                            ↓ Modèle Excel Produits
+                        </a>
+                    </div>
+
+                    <form method="POST" action="{{ route('imports.products') }}" enctype="multipart/form-data" class="flex flex-col sm:flex-row sm:items-end gap-4">
+                        @csrf
+                        <div class="flex-1">
+                            <label for="products_file" class="block text-sm font-semibold text-slate-700 mb-1">
+                                Fichier Excel Produits (.xlsx, .xls, .csv)
+                            </label>
+                            <input id="products_file" name="file" type="file" required accept=".xlsx,.xls,.csv"
+                                   class="block w-full text-sm text-slate-600 file:mr-4 file:py-2.5 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-[#101d35] file:text-white hover:file:bg-[#172b49]">
+                        </div>
+                        <button type="submit"
+                                class="px-6 py-2.5 rounded-xl bg-[#18bd8b] hover:bg-[#42dfad] text-[#101d35] font-bold text-sm transition shrink-0">
+                            Importer les produits
+                        </button>
+                    </form>
+                </div>
+            @endcan
         </div>
     </div>
 </x-app-layout>

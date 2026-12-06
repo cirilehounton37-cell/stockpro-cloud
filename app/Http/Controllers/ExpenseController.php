@@ -5,9 +5,11 @@ namespace App\Http\Controllers;
 use App\Models\Expense;
 use App\Models\PaymentMethod;
 use App\Services\AuditService;
+use App\Support\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -78,8 +80,13 @@ class ExpenseController extends Controller
             'payment_method' => ['required', Rule::in($allowedMethods)],
             'expense_date'   => ['required', 'date'],
             'reference'      => ['nullable', 'string', 'max:100'],
+            'attachment'     => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:4096'],
             'description'    => ['nullable', 'string', 'max:1000'],
         ]);
+
+        if ($request->hasFile('attachment')) {
+            $data['attachment_path'] = $request->file('attachment')->store('expenses/' . TenantContext::id(), 'public');
+        }
 
         $data['user_id'] = Auth::id();
         $expense = Expense::create($data);

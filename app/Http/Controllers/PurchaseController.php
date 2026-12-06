@@ -92,7 +92,10 @@ class PurchaseController extends Controller
             'payment_method'        => ['required', Rule::in($allowedMethods)],
             'due_date'              => ['nullable', 'date'],
             'transaction_reference' => ['nullable', 'string', 'max:100'],
+            'order_only'            => ['nullable', 'boolean'],
         ]);
+
+        $data['order_only'] = $request->boolean('order_only');
 
         try {
             $purchase = app(PurchaseService::class)->createPurchase($data, Auth::user());
@@ -100,7 +103,11 @@ class PurchaseController extends Controller
             return back()->withInput()->with('error', $e->getMessage());
         }
 
-        return redirect()->route('purchases.show', $purchase)->with('success', 'Achat enregistré, stock mis à jour');
+        $msg = $purchase->status === 'ordered'
+            ? "Bon de commande {$purchase->reference} enregistré."
+            : 'Achat enregistré, stock mis à jour';
+
+        return redirect()->route('purchases.show', $purchase)->with('success', $msg);
     }
 
     public function show(Purchase $purchase): View
@@ -123,6 +130,31 @@ class PurchaseController extends Controller
         return Pdf::loadView('documents.purchase-invoice', compact('purchase', 'company'))
             ->setPaper('a4')
             ->stream('facture-achat-' . $purchase->reference . '.pdf');
+    }
+
+    public function receipt(Purchase $purchase, DocumentService $docs)
+    {
+        $purchase->load(['items.product', 'supplier', 'buyer', 'payments']);
+        $company = $docs->companyHeader();
+
+        return Pdf::loadView('documents.purchase-invoice', [
+            'purchase' => $purchase,
+            'company'  => $company,
+            'docTitle' => 'BON DE RÉCEPTION MARCHANDISES',
+        ])
+            ->setPaper('a4')
+            ->stream('bon-reception-' . $purchase->reference . '.pdf');
+    }
+
+    public function receive(Purchase $purchase): RedirectResponse
+    {
+        try {
+            app(PurchaseService::class)->receivePurchase($purchase, Auth::user());
+        } catch (\Exception $e) {
+            return redirect()->route('purchases.show', $purchase)->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('purchases.show', $purchase)->with('success', 'Marchandises réceptionnées, stock mis à jour.');
     }
 
     public function cancel(Purchase $purchase): RedirectResponse

@@ -2,12 +2,22 @@
     <x-slot name="header">
         <div class="flex items-center justify-between flex-wrap gap-3">
             <h2 class="font-semibold text-xl text-gray-800 leading-tight">Produits</h2>
-            @can('products.manage')
-                <a href="{{ route('products.create') }}"
-                   class="inline-flex items-center px-4 py-2 bg-[#101d35] text-white text-xs font-semibold uppercase rounded-md hover:bg-[#172b49]">
-                    Nouveau produit
+            <div class="flex flex-wrap items-center gap-2">
+                <a href="{{ route('products.export-excel') }}"
+                   class="inline-flex items-center px-3.5 py-2 bg-emerald-700 text-white text-xs font-semibold uppercase rounded-md hover:bg-emerald-800">
+                    Exporter Excel
                 </a>
-            @endcan
+                @can('products.manage')
+                    <a href="{{ route('imports.index') }}"
+                       class="inline-flex items-center px-3.5 py-2 bg-slate-700 text-white text-xs font-semibold uppercase rounded-md hover:bg-slate-800">
+                        Importer Excel
+                    </a>
+                    <a href="{{ route('products.create') }}"
+                       class="inline-flex items-center px-4 py-2 bg-[#101d35] text-white text-xs font-semibold uppercase rounded-md hover:bg-[#172b49]">
+                        Nouveau produit
+                    </a>
+                @endcan
+            </div>
         </div>
     </x-slot>
 

@@ -61,6 +61,42 @@ class ImportController extends Controller
         return Excel::download($export, 'modele-import-ventes.xlsx');
     }
 
+    public function downloadProductTemplate(): BinaryFileResponse
+    {
+        $export = new ArrayReportExport(
+            ['designation', 'marque', 'categorie', 'reference', 'code_barres', 'prix_achat', 'prix_vente', 'stock', 'seuil_alerte', 'unite'],
+            [
+                ['Riz Parfumé 25kg', 'Gino', 'Alimentaire', 'RIZ-25', '618110001001', 12500, 15000, 40, 5, 'sac'],
+                ['Clé USB 64Go', 'SanDisk', 'Informatique', 'USB-64', '618110001002', 3500, 5500, 25, 4, 'pcs'],
+            ],
+            'Produits'
+        );
+
+        return Excel::download($export, 'modele-import-produits.xlsx');
+    }
+
+    public function importProducts(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'file' => ['required', 'file', 'mimes:xlsx,xls,csv', 'max:10240'],
+        ], [
+            'file.required' => 'Veuillez sélectionner un fichier Excel ou CSV.',
+            'file.mimes'    => 'Formats acceptés : .xlsx, .xls ou .csv.',
+        ]);
+
+        try {
+            $result = $this->excelImportService->importProducts($request->file('file'), $request->user());
+        } catch (\Throwable $e) {
+            return back()->with('error', "Erreur lors de la lecture du fichier produits : {$e->getMessage()}");
+        }
+
+        $message = "Import produits terminé : {$result['created']} créé(s), {$result['updated']} mis à jour, {$result['skipped']} ignoré(s).";
+
+        return redirect()->route('imports.index')
+            ->with('success', $message)
+            ->with('import_errors', $result['errors']);
+    }
+
     public function importClients(Request $request): RedirectResponse
     {
         $request->validate([

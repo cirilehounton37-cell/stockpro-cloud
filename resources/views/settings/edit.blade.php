@@ -293,9 +293,9 @@
                 </div>
 
                 <div class="rounded-xl bg-[#101d35] text-white p-4 space-y-1.5">
-                    <div class="text-xs uppercase tracking-wider text-[#aab8ca]">Plan actif</div>
-                    <div class="text-lg font-extrabold text-[#18bd8b]">{{ strtoupper($companyModel->plan_code ?: 'FREE') }}</div>
-                    <div class="text-xs text-slate-300">Statut : <span class="font-semibold text-white">{{ ucfirst($companyModel->status) }}</span></div>
+                    <div class="text-xs uppercase tracking-wider text-[#aab8ca]">Espace entreprise</div>
+                    <div class="text-lg font-extrabold text-[#18bd8b]">{{ $companyModel->name }}</div>
+                    <div class="text-xs text-slate-300">Statut : <span class="font-semibold text-white">{{ $companyModel->isActive() ? 'Actif' : ucfirst($companyModel->status) }}</span></div>
                 </div>
 
                 <div class="space-y-3 text-sm">
@@ -336,6 +336,17 @@
                         </div>
                         <span class="text-xs font-bold text-emerald-800">Exporter ↓</span>
                     </a>
+
+                    <form method="POST" action="{{ route('settings.restore') }}" enctype="multipart/form-data"
+                          class="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
+                        @csrf
+                        <label for="backup_file" class="block text-xs font-semibold text-[#101d35]">Restaurer une sauvegarde JSON</label>
+                        <input id="backup_file" name="backup_file" type="file" required accept=".json,application/json"
+                               class="block w-full text-xs text-slate-600 file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#101d35] file:text-white">
+                        <button type="submit" class="w-full py-2 rounded-lg bg-[#101d35] hover:bg-[#172b49] text-white text-xs font-semibold transition">
+                            Restaurer les données
+                        </button>
+                    </form>
                 </div>
             </div>
         </div>

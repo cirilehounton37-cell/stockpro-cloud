@@ -14,6 +14,7 @@ class Product extends Model
     protected $fillable = [
         'company_id',
         'designation',
+        'brand',
         'description',
         'reference',
         'barcode',

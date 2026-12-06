@@ -38,15 +38,19 @@
             {{-- KPI Ventes & Finances --}}
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div class="bg-[#101d35] text-white rounded-xl p-5 shadow-sm">
-                    <div class="text-xs uppercase text-[#aab8ca] font-semibold">CA du jour</div>
+                    <div class="text-xs uppercase text-[#aab8ca] font-semibold">CA du jour / Semaine</div>
                     <div class="mt-2 text-2xl font-extrabold text-[#42dfad]">{{ $fmt($revenueToday) }} FCFA</div>
-                    <div class="mt-1 text-xs text-[#aab8ca]">{{ $salesCountToday }} vente{{ $salesCountToday > 1 ? 's' : '' }} aujourd'hui</div>
+                    <div class="mt-1 text-xs text-[#aab8ca]">
+                        {{ $salesCountToday }} vente{{ $salesCountToday > 1 ? 's' : '' }} aujourd'hui · Semaine : {{ $fmt($revenueWeek) }} FCFA
+                    </div>
                 </div>
 
                 <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200">
-                    <div class="text-xs uppercase text-slate-500 font-semibold">CA du mois</div>
+                    <div class="text-xs uppercase text-slate-500 font-semibold">CA du mois / Année</div>
                     <div class="mt-2 text-2xl font-extrabold text-[#101d35]">{{ $fmt($revenueMonth) }} FCFA</div>
-                    <div class="mt-1 text-xs text-slate-500">{{ $salesCountMonth }} vente{{ $salesCountMonth > 1 ? 's' : '' }} ce mois</div>
+                    <div class="mt-1 text-xs text-slate-500">
+                        {{ $salesCountMonth }} vente{{ $salesCountMonth > 1 ? 's' : '' }} ce mois · Année : {{ $fmt($revenueYear) }} FCFA
+                    </div>
                 </div>
 
                 @if ($isManager)
@@ -91,16 +95,21 @@
                     <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
                         <div class="text-xs text-slate-500 uppercase">Dettes clients</div>
                         <div class="mt-1 text-lg font-bold {{ $receivables > 0 ? 'text-red-600' : 'text-emerald-700' }}">{{ $fmt($receivables) }} FCFA</div>
+                        @if ($overdueCount > 0)
+                            <a href="{{ route('debts.index') }}" class="text-[11px] font-bold text-red-600 hover:underline block">
+                                ⚠ {{ $overdueCount }} en retard ({{ $fmt($overdueAmount) }} FCFA)
+                            </a>
+                        @endif
+                    </div>
+                    <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
+                        <div class="text-xs text-slate-500 uppercase">Dettes fournisseurs</div>
+                        <div class="mt-1 text-lg font-bold {{ $supplierPayables > 0 ? 'text-amber-600' : 'text-emerald-700' }}">{{ $fmt($supplierPayables) }} FCFA</div>
+                        <a href="{{ route('debts.index') }}" class="text-[11px] text-slate-400 hover:underline">Voir échéances</a>
                     </div>
                     <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
                         <div class="text-xs text-slate-500 uppercase">Valeur stock (achat)</div>
                         <div class="mt-1 text-lg font-bold text-[#101d35]">{{ $fmt($stockValueCost) }} FCFA</div>
                         <div class="text-[11px] text-slate-400">Vente : {{ $fmt($stockValueSale) }} FCFA</div>
-                    </div>
-                    <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
-                        <div class="text-xs text-slate-500 uppercase">Clients</div>
-                        <div class="mt-1 text-lg font-bold text-[#101d35]">{{ $totalClients }}</div>
-                        <div class="text-[11px] text-slate-400">{{ $salesCountMonth }} vente(s) ce mois</div>
                     </div>
                 @endif
             </div>
