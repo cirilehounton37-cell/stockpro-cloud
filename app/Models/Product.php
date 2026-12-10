@@ -18,6 +18,7 @@ class Product extends Model
         'description',
         'reference',
         'barcode',
+        'barcode_type',
         'category_id',
         'supplier_id',
         'photo_path',
@@ -26,6 +27,12 @@ class Product extends Model
         'stock_quantity',
         'stock_alert',
         'unit',
+        'secondary_unit',
+        'unit_conversion_rate',
+    ];
+
+    protected $casts = [
+        'unit_conversion_rate' => 'integer',
     ];
 
     public function category()

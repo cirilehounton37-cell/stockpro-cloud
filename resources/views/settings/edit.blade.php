@@ -92,6 +92,22 @@
                         </div>
 
                         <div>
+                            <label for="business_sector" class="block text-sm font-semibold text-slate-700 mb-1">Secteur d'activité</label>
+                            <select id="business_sector" name="business_sector"
+                                    class="w-full rounded-lg border-slate-300 text-sm focus:border-[#18bd8b] focus:ring-[#18bd8b]">
+                                @foreach ($sectors as $sectorCode => $sectorLabel)
+                                    <option value="{{ $sectorCode }}" @selected(old('business_sector', $company['business_sector']) === $sectorCode)>
+                                        {{ $sectorLabel }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            <label class="inline-flex items-center gap-2 text-xs text-slate-600 mt-1.5 cursor-pointer">
+                                <input type="checkbox" name="seed_sector_categories" value="1" class="rounded border-slate-300 text-[#18bd8b] focus:ring-[#18bd8b]">
+                                <span>Créer les catégories recommandées pour ce secteur</span>
+                            </label>
+                        </div>
+
+                        <div>
                             <label for="currency" class="block text-sm font-semibold text-slate-700 mb-1">Devise principale</label>
                             <select id="currency" name="currency"
                                     class="w-full rounded-lg border-slate-300 text-sm focus:border-[#18bd8b] focus:ring-[#18bd8b]">
@@ -99,6 +115,30 @@
                                 <option value="EUR" @selected(old('currency', $company['currency']) === 'EUR')>Euro (EUR)</option>
                                 <option value="USD" @selected(old('currency', $company['currency']) === 'USD')>Dollar US (USD)</option>
                             </select>
+                        </div>
+
+                        <div class="md:col-span-2">
+                            <label for="units_list" class="block text-sm font-semibold text-slate-700 mb-1">
+                                Unités de mesure personnalisées (séparées par des virgules)
+                            </label>
+                            <input id="units_list" name="units_list" type="text"
+                                   value="{{ old('units_list', implode(', ', $company['units'])) }}"
+                                   placeholder="pièce, carton, paquet, boîte, kg, g, L, m"
+                                   class="w-full rounded-lg border-slate-300 text-sm focus:border-[#18bd8b] focus:ring-[#18bd8b]">
+                        </div>
+
+                        <div class="md:col-span-2">
+                            <span class="block text-sm font-semibold text-slate-700 mb-1.5">Méthodes de vente actives</span>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                @foreach ($availableSaleMethods as $mCode => $mLabel)
+                                    <label class="flex items-center gap-2 text-xs font-medium text-slate-700 bg-slate-50 px-3 py-2 rounded-lg border border-slate-200 cursor-pointer">
+                                        <input type="checkbox" name="sale_methods[]" value="{{ $mCode }}"
+                                               @checked(in_array($mCode, old('sale_methods', $company['sale_methods']), true))
+                                               class="rounded border-slate-300 text-[#18bd8b] focus:ring-[#18bd8b]">
+                                        <span>{{ $mLabel }}</span>
+                                    </label>
+                                @endforeach
+                            </div>
                         </div>
 
                         <div class="md:col-span-2">

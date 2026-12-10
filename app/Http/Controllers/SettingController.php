@@ -16,6 +16,7 @@ use App\Models\Setting;
 use App\Models\StockMovement;
 use App\Models\Supplier;
 use App\Services\AuditService;
+use App\Support\BusinessSectorCatalog;
 use App\Support\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -39,8 +40,18 @@ class SettingController extends Controller
         $companyModel = Company::findOrFail(TenantContext::id());
         $companyPrefs = is_array($companyModel->settings) ? $companyModel->settings : [];
 
+        $sector = $companyModel->business_sector ?: 'commerce_general';
+        $defaultUnits = BusinessSectorCatalog::suggestedUnitsForSector($sector);
+        $units = is_array($companyPrefs['units'] ?? null) && count($companyPrefs['units']) > 0
+            ? $companyPrefs['units']
+            : $defaultUnits;
+        $saleMethods = is_array($companyPrefs['sale_methods'] ?? null)
+            ? $companyPrefs['sale_methods']
+            : ['comptoir', 'credit_client'];
+
         $company = [
             'name'                => $this->get('company_name', $companyModel->name ?? 'StockPro Cloud'),
+            'business_sector'     => $sector,
             'address'             => $this->get('company_address', $companyModel->address ?? ''),
             'phone'               => $this->get('company_phone', $companyModel->phone ?? ''),
             'email'               => $this->get('company_email', $companyModel->email ?? ''),
@@ -50,11 +61,15 @@ class SettingController extends Controller
             'logo_path'           => $companyModel->logo_path,
             'compact_sidebar'     => (bool) ($companyPrefs['compact_sidebar'] ?? false),
             'items_per_page'      => (int) ($companyPrefs['items_per_page'] ?? 20),
+            'units'               => $units,
+            'sale_methods'        => $saleMethods,
         ];
 
+        $sectors = BusinessSectorCatalog::SECTORS;
+        $availableSaleMethods = BusinessSectorCatalog::SALE_METHODS;
         $paymentMethods = PaymentMethod::orderBy('sort_order')->orderBy('id')->get();
 
-        return view('settings.edit', compact('company', 'companyModel', 'paymentMethods'));
+        return view('settings.edit', compact('company', 'companyModel', 'paymentMethods', 'sectors', 'availableSaleMethods'));
     }
 
     /**
@@ -65,17 +80,22 @@ class SettingController extends Controller
         $companyModel = Company::findOrFail(TenantContext::id());
 
         $data = $request->validate([
-            'company_name'        => ['required', 'string', 'max:100'],
-            'company_address'     => ['nullable', 'string', 'max:255'],
-            'company_phone'       => ['nullable', 'string', 'max:50'],
-            'company_email'       => ['nullable', 'email', 'max:120'],
-            'currency'            => ['required', 'string', 'in:XOF,EUR,USD'],
-            'invoice_footer'      => ['nullable', 'string', 'max:255'],
-            'default_stock_alert' => ['required', 'integer', 'min:0', 'max:10000'],
-            'logo'                => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:2048'],
-            'remove_logo'         => ['nullable', 'boolean'],
-            'compact_sidebar'     => ['nullable', 'boolean'],
-            'items_per_page'      => ['required', 'integer', 'in:10,20,30,50,100'],
+            'company_name'           => ['required', 'string', 'max:100'],
+            'business_sector'        => ['nullable', 'string', 'in:' . implode(',', array_keys(BusinessSectorCatalog::SECTORS))],
+            'company_address'        => ['nullable', 'string', 'max:255'],
+            'company_phone'          => ['nullable', 'string', 'max:50'],
+            'company_email'          => ['nullable', 'email', 'max:120'],
+            'currency'               => ['required', 'string', 'in:XOF,EUR,USD'],
+            'invoice_footer'         => ['nullable', 'string', 'max:255'],
+            'default_stock_alert'    => ['required', 'integer', 'min:0', 'max:10000'],
+            'logo'                   => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:2048'],
+            'remove_logo'            => ['nullable', 'boolean'],
+            'compact_sidebar'        => ['nullable', 'boolean'],
+            'items_per_page'         => ['required', 'integer', 'in:10,20,30,50,100'],
+            'units_list'             => ['nullable', 'string', 'max:500'],
+            'sale_methods'           => ['nullable', 'array'],
+            'sale_methods.*'         => ['string', 'in:' . implode(',', array_keys(BusinessSectorCatalog::SALE_METHODS))],
+            'seed_sector_categories' => ['nullable', 'boolean'],
         ]);
 
         $logoPath = $companyModel->logo_path;
@@ -92,23 +112,44 @@ class SettingController extends Controller
             $logoPath = $request->file('logo')->store('logos/' . $companyModel->id, 'public');
         }
 
+        $sector = $data['business_sector'] ?? ($companyModel->business_sector ?: 'commerce_general');
+        $parsedUnits = collect(explode(',', (string) ($data['units_list'] ?? '')))
+            ->map(fn ($u) => trim($u))
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+        if (empty($parsedUnits)) {
+            $parsedUnits = BusinessSectorCatalog::suggestedUnitsForSector($sector);
+        }
+
         $existingSettings = is_array($companyModel->settings) ? $companyModel->settings : [];
         $updatedPrefs = array_merge($existingSettings, [
             'compact_sidebar' => $request->boolean('compact_sidebar'),
             'items_per_page'  => (int) $data['items_per_page'],
+            'units'           => $parsedUnits,
+            'sale_methods'    => $data['sale_methods'] ?? ['comptoir'],
         ]);
 
         $companyModel->update([
             'name'                => $data['company_name'],
+            'business_sector'     => $sector,
             'address'             => $data['company_address'] ?? null,
             'phone'               => $data['company_phone'] ?? null,
             'email'               => $data['company_email'] ?? null,
             'currency'            => $data['currency'],
-            'invoice_footer'      => $data['invoice_footer'] ?: 'Merci pour votre confiance !',
+            'invoice_footer'      => ($data['invoice_footer'] ?? null) ?: ($companyModel->invoice_footer ?: 'Merci pour votre confiance !'),
             'default_stock_alert' => (int) $data['default_stock_alert'],
             'logo_path'           => $logoPath,
             'settings'            => $updatedPrefs,
         ]);
+
+        if ($request->boolean('seed_sector_categories')) {
+            foreach (BusinessSectorCatalog::suggestedCategoriesForSector($sector) as $catName) {
+                $slug = Str::slug(Str::ascii($catName)) ?: 'cat';
+                Category::firstOrCreate(['slug' => $slug], ['name' => $catName]);
+            }
+        }
 
         $settingValues = [
             'company_name'    => $data['company_name'],

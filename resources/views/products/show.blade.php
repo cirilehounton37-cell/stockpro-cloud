@@ -48,7 +48,35 @@
                             <div class="text-gray-600">
                                 <strong>Référence :</strong> {{ $product->reference ?: '—' }} ·
                                 <strong>Code-barres :</strong> {{ $product->barcode ?: '—' }}
+                                @if ($product->barcode_type)
+                                    <span class="px-1.5 py-0.5 rounded bg-slate-100 text-[11px] font-mono">{{ $product->barcode_type }}</span>
+                                @endif
                             </div>
+                            @if ($product->secondary_unit && $product->unit_conversion_rate > 1)
+                                <div class="text-xs text-emerald-700 font-semibold">
+                                    Conversion : 1 {{ $product->secondary_unit }} = {{ $product->unit_conversion_rate }} {{ $product->unit }}
+                                </div>
+                            @endif
+                            @if ($barcodeSvg)
+                                <div class="pt-2 flex flex-wrap items-center gap-4">
+                                    <div class="bg-white border border-slate-200 rounded-lg p-2 inline-block">
+                                        <img src="{{ $barcodeSvg }}" alt="{{ $product->barcode ?: $product->reference }}" class="h-10">
+                                    </div>
+                                    <form method="GET" action="{{ route('products.labels', $product) }}" target="_blank" class="flex items-center gap-2">
+                                        <select name="count" class="rounded-md border-gray-300 text-xs py-1.5">
+                                            <option value="1">1 étiquette</option>
+                                            <option value="6">6 étiquettes</option>
+                                            <option value="12" selected>12 étiquettes</option>
+                                            <option value="24">24 étiquettes</option>
+                                            <option value="36">36 étiquettes</option>
+                                            <option value="60">60 étiquettes</option>
+                                        </select>
+                                        <button type="submit" class="px-3 py-1.5 rounded-md bg-[#18bd8b] hover:bg-[#42dfad] text-[#101d35] text-xs font-bold uppercase">
+                                            Imprimer étiquettes PDF
+                                        </button>
+                                    </form>
+                                </div>
+                            @endif
                             @if ($product->description)
                                 <p class="text-gray-700 pt-1">{{ $product->description }}</p>
                             @endif

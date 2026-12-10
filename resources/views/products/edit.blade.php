@@ -28,16 +28,10 @@
                         <x-input-error :messages="$errors->get('brand')" class="mt-2" />
                     </div>
 
-                    <div>
+                    <div class="md:col-span-2">
                         <x-input-label for="reference" value="Référence" />
                         <x-text-input id="reference" name="reference" type="text" class="mt-1 block w-full" :value="old('reference', $product->reference)" />
                         <x-input-error :messages="$errors->get('reference')" class="mt-2" />
-                    </div>
-
-                    <div>
-                        <x-input-label for="barcode" value="Code-barres" />
-                        <x-text-input id="barcode" name="barcode" type="text" class="mt-1 block w-full" :value="old('barcode', $product->barcode)" />
-                        <x-input-error :messages="$errors->get('barcode')" class="mt-2" />
                     </div>
 
                     <div>
@@ -89,11 +83,7 @@
                         <x-input-error :messages="$errors->get('stock_alert')" class="mt-2" />
                     </div>
 
-                    <div>
-                        <x-input-label for="unit" value="Unité *" />
-                        <x-text-input id="unit" name="unit" type="text" class="mt-1 block w-full" :value="old('unit', $product->unit)" required />
-                        <x-input-error :messages="$errors->get('unit')" class="mt-2" />
-                    </div>
+                    @include('products._barcode-and-units-fields')
 
                     <div>
                         <x-input-label for="photo" value="Photo (jpeg/png/webp, max 2 Mo)" />

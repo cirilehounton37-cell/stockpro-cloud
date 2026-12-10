@@ -5,9 +5,12 @@ namespace App\Http\Controllers;
 use App\Exports\ArrayReportExport;
 use App\Http\Requests\ProductRequest;
 use App\Models\Category;
+use App\Models\Company;
 use App\Models\Product;
 use App\Models\Supplier;
 use App\Services\AuditService;
+use App\Services\BarcodeService;
+use App\Support\BusinessSectorCatalog;
 use App\Support\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -87,16 +90,20 @@ class ProductController extends Controller
     {
         $categories = Category::orderBy('name')->get();
         $suppliers = Supplier::orderBy('name')->get(['id', 'name']);
+        $units = $this->companyUnits();
+        $barcodeFormats = BarcodeService::FORMATS;
+        $defaultAlert = (int) (Company::find(TenantContext::id())?->default_stock_alert ?? 5);
 
-        return view('products.create', compact('categories', 'suppliers'));
+        return view('products.create', compact('categories', 'suppliers', 'units', 'barcodeFormats', 'defaultAlert'));
     }
 
     /**
      * Enregistre un nouveau produit.
      */
-    public function store(ProductRequest $request): RedirectResponse
+    public function store(ProductRequest $request, BarcodeService $barcodes): RedirectResponse
     {
         $data = $request->validated();
+        $data = $this->prepareBarcodeAndUnits($data, $barcodes);
 
         if ($request->hasFile('photo')) {
             $data['photo_path'] = $request->file('photo')->store('products/' . TenantContext::id(), 'public');
@@ -112,7 +119,7 @@ class ProductController extends Controller
     /**
      * Fiche détaillée d'un produit et historique des mouvements de stock.
      */
-    public function show(Product $product): View
+    public function show(Product $product, BarcodeService $barcodes): View
     {
         $product->load(['category', 'supplier']);
         $movements = $product->stockMovements()
@@ -121,7 +128,12 @@ class ProductController extends Controller
             ->orderByDesc('id')
             ->paginate(20);
 
-        return view('products.show', compact('product', 'movements'));
+        $labelCode = trim((string) ($product->barcode ?: $product->reference ?: ''));
+        $barcodeSvg = $labelCode !== ''
+            ? $barcodes->renderSvgDataUri($labelCode, $product->barcode_type, 2, 46)
+            : null;
+
+        return view('products.show', compact('product', 'movements', 'barcodeSvg'));
     }
 
     /**
@@ -131,16 +143,19 @@ class ProductController extends Controller
     {
         $categories = Category::orderBy('name')->get();
         $suppliers = Supplier::orderBy('name')->get(['id', 'name']);
+        $units = $this->companyUnits();
+        $barcodeFormats = BarcodeService::FORMATS;
 
-        return view('products.edit', compact('product', 'categories', 'suppliers'));
+        return view('products.edit', compact('product', 'categories', 'suppliers', 'units', 'barcodeFormats'));
     }
 
     /**
      * Met à jour un produit.
      */
-    public function update(ProductRequest $request, Product $product): RedirectResponse
+    public function update(ProductRequest $request, Product $product, BarcodeService $barcodes): RedirectResponse
     {
         $data = $request->validated();
+        $data = $this->prepareBarcodeAndUnits($data, $barcodes);
 
         if ($request->hasFile('photo')) {
             if ($product->photo_path && Storage::disk('public')->exists($product->photo_path)) {
@@ -154,6 +169,36 @@ class ProductController extends Controller
         AuditService::log('product.updated', "Modification du produit {$product->designation}", $product);
 
         return redirect()->route('products.show', $product)->with('success', 'Produit mis à jour');
+    }
+
+    private function prepareBarcodeAndUnits(array $data, BarcodeService $barcodes): array
+    {
+        $barcode = trim((string) ($data['barcode'] ?? ''));
+        if ($barcode !== '') {
+            $check = $barcodes->validateAndDetect($barcode, $data['barcode_type'] ?? 'AUTO');
+            $data['barcode'] = $barcode;
+            $data['barcode_type'] = $check['type'];
+        } else {
+            $data['barcode'] = null;
+            $data['barcode_type'] = null;
+        }
+
+        $data['unit_conversion_rate'] = !empty($data['secondary_unit'])
+            ? max(1, (int) ($data['unit_conversion_rate'] ?? 1))
+            : 1;
+
+        return $data;
+    }
+
+    private function companyUnits(): array
+    {
+        $company = Company::find(TenantContext::id());
+        $prefs = is_array($company?->settings) ? $company->settings : [];
+        $units = $prefs['units'] ?? [];
+
+        return is_array($units) && count($units) > 0
+            ? $units
+            : BusinessSectorCatalog::suggestedUnitsForSector($company?->business_sector);
     }
 
     /**

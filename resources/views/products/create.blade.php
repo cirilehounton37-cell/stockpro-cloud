@@ -27,16 +27,10 @@
                         <x-input-error :messages="$errors->get('brand')" class="mt-2" />
                     </div>
 
-                    <div>
+                    <div class="md:col-span-2">
                         <x-input-label for="reference" value="Référence" />
                         <x-text-input id="reference" name="reference" type="text" class="mt-1 block w-full" :value="old('reference')" />
                         <x-input-error :messages="$errors->get('reference')" class="mt-2" />
-                    </div>
-
-                    <div>
-                        <x-input-label for="barcode" value="Code-barres" />
-                        <x-text-input id="barcode" name="barcode" type="text" class="mt-1 block w-full" :value="old('barcode')" />
-                        <x-input-error :messages="$errors->get('barcode')" class="mt-2" />
                     </div>
 
                     <div>
@@ -84,15 +78,11 @@
 
                     <div>
                         <x-input-label for="stock_alert" value="Quantité minimale (seuil d'alerte) *" />
-                        <x-text-input id="stock_alert" name="stock_alert" type="number" min="0" class="mt-1 block w-full" :value="old('stock_alert', 5)" required />
+                        <x-text-input id="stock_alert" name="stock_alert" type="number" min="0" class="mt-1 block w-full" :value="old('stock_alert', $defaultAlert ?? 5)" required />
                         <x-input-error :messages="$errors->get('stock_alert')" class="mt-2" />
                     </div>
 
-                    <div>
-                        <x-input-label for="unit" value="Unité *" />
-                        <x-text-input id="unit" name="unit" type="text" class="mt-1 block w-full" :value="old('unit', 'pcs')" required />
-                        <x-input-error :messages="$errors->get('unit')" class="mt-2" />
-                    </div>
+                    @include('products._barcode-and-units-fields')
 
                     <div>
                         <x-input-label for="photo" value="Photo du produit (jpeg/png/webp, max 2 Mo)" />

@@ -25,15 +25,69 @@
                 @csrf
                 <input type="hidden" name="idempotency_key" value="{{ $idempotencyKey }}">
 
-                {{-- Recherche rapide / Code-barres --}}
-                <div class="bg-white shadow-sm sm:rounded-lg p-4 relative">
-                    <label class="block text-sm font-medium text-gray-700">
-                        Ajouter un produit (désignation, référence ou code-barres)
-                    </label>
-                    <input type="text" x-model="query" autocomplete="off" autofocus
-                           @keydown.enter.prevent="addFirstMatch()" @keydown.escape="query = ''"
-                           placeholder="Tapez un nom, ou scannez un code-barres puis Entrée..."
-                           class="mt-1 block w-full border-gray-300 rounded-md shadow-sm text-sm">
+                {{-- Recherche rapide / Scanner Webcam & USB-Bluetooth --}}
+                <div class="bg-white shadow-sm sm:rounded-lg p-4 space-y-3 relative">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <label class="block text-sm font-bold text-[#101d35]">
+                            Scanner ou rechercher un produit (code-barres, référence, nom)
+                        </label>
+                        <div class="flex flex-wrap items-center gap-2 text-xs">
+                            <div class="inline-flex rounded-lg bg-slate-100 p-1 font-semibold">
+                                <button type="button" @click="setScanMode('hid')"
+                                        :class="scanMode === 'hid' ? 'bg-[#101d35] text-white' : 'text-slate-600'"
+                                        class="px-2.5 py-1 rounded-md transition">USB / Bluetooth</button>
+                                <button type="button" @click="setScanMode('camera')"
+                                        :class="scanMode === 'camera' ? 'bg-[#101d35] text-white' : 'text-slate-600'"
+                                        class="px-2.5 py-1 rounded-md transition">Caméra</button>
+                                <button type="button" @click="setScanMode('manual')"
+                                        :class="scanMode === 'manual' ? 'bg-[#101d35] text-white' : 'text-slate-600'"
+                                        class="px-2.5 py-1 rounded-md transition">Manuel</button>
+                            </div>
+                            <label x-show="scanMode === 'hid'" class="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-900 px-2.5 py-1.5 rounded-lg border border-emerald-200 cursor-pointer font-semibold">
+                                <input type="checkbox" x-model="hidEnabled" class="rounded border-emerald-400 text-[#18bd8b] focus:ring-[#18bd8b]">
+                                <span>Scanner actif</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap gap-2">
+                        <input type="text" x-model="query" autocomplete="off" autofocus data-scanner-target
+                               @keydown.enter.prevent="addFirstMatch()" @keydown.escape="query = ''"
+                               placeholder="Tapez un nom/référence, ou scannez un code-barres (USB, Bluetooth ou Caméra)..."
+                               class="flex-1 min-w-[220px] border-gray-300 rounded-md shadow-sm text-sm focus:border-[#18bd8b] focus:ring-[#18bd8b]">
+                        <button type="button" @click="setScanMode(cameraOpen ? 'hid' : 'camera')"
+                                class="px-3.5 py-2 rounded-md text-xs font-bold transition"
+                                :class="cameraOpen ? 'bg-red-600 text-white hover:bg-red-700' : 'bg-[#18bd8b] text-[#101d35] hover:bg-[#42dfad]'">
+                            <span x-text="cameraOpen ? 'Arrêter la caméra' : 'Scanner avec la caméra'"></span>
+                        </button>
+                    </div>
+
+                    {{-- Feedback instantané du scanner (succès / erreur code inconnu / rupture) --}}
+                    <div x-show="scanFeedback" x-cloak
+                         class="px-3 py-2 rounded-lg text-xs font-semibold border"
+                         :class="scanFeedbackType === 'error' ? 'bg-red-50 border-red-200 text-red-800' : 'bg-emerald-50 border-emerald-200 text-emerald-800'"
+                         x-text="scanFeedback"></div>
+
+                    {{-- Caméra continue en caisse --}}
+                    <div x-show="cameraOpen" x-cloak class="bg-[#101d35] text-white rounded-xl p-3 space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <span class="font-semibold text-[#42dfad]">Caméra active en continu — scannez vos articles à la chaîne</span>
+                            <div class="flex items-center gap-2">
+                                <select x-show="cameras.length > 1" x-model="selectedCameraId" @change="restartCamera()"
+                                        class="rounded bg-[#172b49] border border-white/20 text-white text-xs py-1 px-2">
+                                    <template x-for="cam in cameras" :key="cam.deviceId">
+                                        <option :value="cam.deviceId" x-text="cam.label"></option>
+                                    </template>
+                                </select>
+                                <button type="button" @click="restartCamera()" class="px-2.5 py-1 rounded bg-white/10 hover:bg-white/20 font-semibold">Redémarrer</button>
+                                <button type="button" @click="stopCamera()" class="px-2.5 py-1 rounded bg-red-600 hover:bg-red-700 font-semibold">Arrêter</button>
+                            </div>
+                        </div>
+                        <div x-show="cameraError" class="p-2.5 rounded bg-red-500/20 border border-red-400 text-red-100 text-xs" x-text="cameraError"></div>
+                        <div class="max-w-sm mx-auto rounded-lg overflow-hidden bg-black aspect-video">
+                            <video x-ref="posVideoEl" class="w-full h-full object-cover" autoplay muted playsinline></video>
+                        </div>
+                    </div>
 
                     <div x-show="query.trim() !== ''" x-cloak
                          class="absolute z-10 left-4 right-4 mt-1 bg-white border border-gray-200 rounded-md shadow-lg max-h-64 overflow-y-auto">
@@ -43,9 +97,10 @@
                                 <span>
                                     <span class="font-medium" x-text="p.designation"></span>
                                     <span class="text-gray-500" x-text="p.reference ? '· ' + p.reference : ''"></span>
+                                    <span class="text-xs text-slate-400 font-mono" x-text="p.barcode ? ' [' + p.barcode + ']' : ''"></span>
                                 </span>
                                 <span class="text-gray-600 whitespace-nowrap">
-                                    <span x-text="format(p.price)"></span> FCFA · stock <span x-text="p.stock"></span>
+                                    <span x-text="format(p.price)"></span> FCFA · stock <span x-text="p.stock"></span> <span x-text="p.unit || ''"></span>
                                 </span>
                             </button>
                         </template>
@@ -78,9 +133,18 @@
                                     </td>
                                     <td class="px-3 py-2 text-right whitespace-nowrap" x-text="format(row.product.price)"></td>
                                     <td class="px-3 py-2">
-                                        <input type="number" min="1" :max="row.product.stock" x-model.number="row.quantity"
-                                               @change="normalize(row)" :name="`items[${index}][quantity]`" required
-                                               class="w-20 border-gray-300 rounded-md text-sm py-1">
+                                        <div class="flex items-center gap-1.5 flex-wrap">
+                                            <input type="number" min="1" :max="row.product.stock" x-model.number="row.quantity"
+                                                   @change="normalize(row)" :name="`items[${index}][quantity]`" required
+                                                   class="w-20 border-gray-300 rounded-md text-sm py-1">
+                                            <span class="text-xs text-gray-500" x-text="row.product.unit || ''"></span>
+                                            <template x-if="row.product.secondary_unit && row.product.unit_conversion_rate > 1">
+                                                <button type="button" @click="addSecondaryUnit(row)"
+                                                        class="px-2 py-0.5 rounded bg-slate-100 hover:bg-[#18bd8b]/20 text-[11px] font-semibold text-[#101d35] border border-slate-200">
+                                                    +1 <span x-text="row.product.secondary_unit"></span> (<span x-text="row.product.unit_conversion_rate"></span>)
+                                                </button>
+                                            </template>
+                                        </div>
                                     </td>
                                     <td class="px-3 py-2">
                                         <input type="number" min="0" x-model.number="row.discount"
@@ -208,6 +272,9 @@
             const products = @json($products);
             const oldItems = @json(old('items', []));
             const defaultMethod = @json(old('payment_method', $paymentMethods->firstWhere('is_default', true)?->code ?? 'cash'));
+            const lookupUrl = @json(route('api.products.by-barcode'));
+            let posWebcam = null;
+            let detachPosHid = null;
 
             return {
                 products,
@@ -219,6 +286,14 @@
                 amountTendered: @json((int) old('amount_tendered', old('amount_paid', 0))),
                 tenderTouched: {{ old('amount_tendered') !== null || old('amount_paid') !== null ? 'true' : 'false' }},
                 submitting: false,
+                scanMode: 'hid',
+                hidEnabled: true,
+                cameraOpen: false,
+                cameras: [],
+                selectedCameraId: '',
+                cameraError: '',
+                scanFeedback: '',
+                scanFeedbackType: 'success',
 
                 init() {
                     oldItems.forEach(it => {
@@ -230,6 +305,108 @@
 
                     this.$watch('total', () => this.syncTendered());
                     this.$watch('paymentMethod', () => { this.tenderTouched = false; this.syncTendered(); });
+
+                    if (window.StockProScanner) {
+                        detachPosHid = window.StockProScanner.attachHidScanner({
+                            isEnabled: () => this.scanMode === 'hid' && this.hidEnabled,
+                            onScan: (code) => this.handleScannedCode(code),
+                        });
+                    }
+                },
+
+                async setScanMode(mode) {
+                    this.scanMode = mode;
+                    if (mode === 'camera') {
+                        this.cameraOpen = true;
+                        this.cameraError = '';
+                        await this.$nextTick();
+                        await this.startCamera();
+                    } else {
+                        this.stopCamera();
+                    }
+                },
+
+                async startCamera() {
+                    if (!window.StockProScanner) {
+                        this.cameraError = 'Module caméra non chargé.';
+                        return;
+                    }
+                    posWebcam = posWebcam || window.StockProScanner.createWebcamScanner();
+                    try {
+                        this.cameras = await posWebcam.listCameras();
+                        if (this.cameras.length === 0) {
+                            this.cameraError = 'Aucune caméra détectée. Utilisez le mode USB/Bluetooth ou Manuel.';
+                            return;
+                        }
+                        if (!this.selectedCameraId) {
+                            const back = this.cameras.find(c => /back|rear|environment/i.test(c.label));
+                            this.selectedCameraId = (back || this.cameras[0]).deviceId;
+                        }
+                        await posWebcam.start(this.$refs.posVideoEl, this.selectedCameraId, (code) => {
+                            this.handleScannedCode(code);
+                        });
+                    } catch (err) {
+                        this.cameraError = posWebcam.friendlyError(err);
+                    }
+                },
+
+                async restartCamera() {
+                    if (posWebcam) posWebcam.stop();
+                    this.cameraError = '';
+                    await this.startCamera();
+                },
+
+                stopCamera() {
+                    if (posWebcam) posWebcam.stop();
+                    this.cameraOpen = false;
+                    if (this.scanMode === 'camera') this.scanMode = 'hid';
+                },
+
+                async handleScannedCode(rawCode) {
+                    const clean = String(rawCode || '').trim();
+                    if (!clean) return;
+                    const lower = clean.toLowerCase();
+
+                    let p = this.products.find(x =>
+                        String(x.barcode || '').trim() === clean ||
+                        String(x.reference || '').trim().toLowerCase() === lower
+                    );
+
+                    if (!p) {
+                        try {
+                            const res = await fetch(`${lookupUrl}?code=${encodeURIComponent(clean)}`, {
+                                headers: { 'Accept': 'application/json' },
+                            });
+                            if (res.ok) {
+                                const data = await res.json();
+                                if (data.found && data.product) {
+                                    p = {
+                                        id: data.product.id,
+                                        designation: data.product.designation,
+                                        reference: data.product.reference,
+                                        barcode: data.product.barcode,
+                                        price: Number(data.product.sale_price),
+                                        stock: Number(data.product.stock_quantity),
+                                        unit: data.product.unit,
+                                        secondary_unit: data.product.secondary_unit,
+                                        unit_conversion_rate: Number(data.product.unit_conversion_rate || 1),
+                                    };
+                                    this.products.push(p);
+                                }
+                            }
+                        } catch {
+                            // fallback handled below
+                        }
+                    }
+
+                    if (!p) {
+                        this.scanFeedbackType = 'error';
+                        this.scanFeedback = `Code inconnu : « ${clean} » introuvable dans votre catalogue.`;
+                        if (window.StockProScanner) window.StockProScanner.playScanBeep(false);
+                        return;
+                    }
+
+                    this.addProduct(p, true);
                 },
 
                 get matches() {
@@ -243,22 +420,55 @@
                 },
 
                 addFirstMatch() {
-                    const q = this.query.trim().toLowerCase();
+                    const clean = this.query.trim();
+                    if (!clean) return;
+                    const lower = clean.toLowerCase();
                     const exact = this.products.find(p =>
-                        (p.barcode || '').toLowerCase() === q || (p.reference || '').toLowerCase() === q
+                        String(p.barcode || '').trim() === clean || String(p.reference || '').trim().toLowerCase() === lower
                     );
                     const p = exact || this.matches[0];
-                    if (p) this.addProduct(p);
+                    if (p) {
+                        this.addProduct(p, true);
+                    } else {
+                        this.handleScannedCode(clean);
+                    }
                 },
 
-                addProduct(p) {
+                addProduct(p, fromScanner = false) {
+                    if (Number(p.stock) <= 0) {
+                        this.scanFeedbackType = 'error';
+                        this.scanFeedback = `Rupture de stock pour ${p.designation} (stock disponible : 0).`;
+                        if (fromScanner && window.StockProScanner) window.StockProScanner.playScanBeep(false);
+                        this.query = '';
+                        return;
+                    }
+
                     const existing = this.rows.find(r => r.product.id === p.id);
                     if (existing) {
-                        if (existing.quantity < p.stock) existing.quantity++;
+                        if (existing.quantity < p.stock) {
+                            existing.quantity++;
+                            this.scanFeedbackType = 'success';
+                            this.scanFeedback = `Quantité augmentée : ${p.designation} (${existing.quantity} / ${p.stock} ${p.unit || ''}).`;
+                            if (fromScanner && window.StockProScanner) window.StockProScanner.playScanBeep(true);
+                        } else {
+                            this.scanFeedbackType = 'error';
+                            this.scanFeedback = `Stock maximum atteint pour ${p.designation} (${p.stock} ${p.unit || ''}).`;
+                            if (fromScanner && window.StockProScanner) window.StockProScanner.playScanBeep(false);
+                        }
                     } else {
                         this.rows.push({ product: p, quantity: 1, discount: 0 });
+                        this.scanFeedbackType = 'success';
+                        this.scanFeedback = `Ajouté au panier : ${p.designation} (${this.format(p.price)} FCFA).`;
+                        if (fromScanner && window.StockProScanner) window.StockProScanner.playScanBeep(true);
                     }
                     this.query = '';
+                },
+
+                addSecondaryUnit(row) {
+                    const rate = Math.max(1, Number(row.product.unit_conversion_rate || 1));
+                    const next = Math.min(row.product.stock, Number(row.quantity || 0) + rate);
+                    row.quantity = next;
+                    this.normalize(row);
                 },
 
                 removeRow(index) { this.rows.splice(index, 1); },

@@ -52,12 +52,15 @@ class SaleController extends Controller
             ->orderBy('designation')
             ->get()
             ->map(fn ($p) => [
-                'id'          => $p->id,
-                'designation' => $p->designation,
-                'reference'   => $p->reference,
-                'barcode'     => $p->barcode,
-                'price'       => (int) $p->sale_price,
-                'stock'       => (int) $p->stock_quantity,
+                'id'                   => $p->id,
+                'designation'          => $p->designation,
+                'reference'            => $p->reference,
+                'barcode'              => $p->barcode,
+                'price'                => (int) $p->sale_price,
+                'stock'                => (int) $p->stock_quantity,
+                'unit'                 => $p->unit,
+                'secondary_unit'       => $p->secondary_unit,
+                'unit_conversion_rate' => max(1, (int) ($p->unit_conversion_rate ?? 1)),
             ])
             ->values()
             ->all();

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuditController;
+use App\Http\Controllers\BarcodeController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\ClientController;
 use App\Http\Controllers\DashboardController;
@@ -57,6 +58,14 @@ Route::middleware(['auth', 'tenant'])->group(function () {
         ->middleware('permission:products.view')->name('products.index');
     Route::get('products/export-excel', [ProductController::class, 'exportExcel'])
         ->middleware('permission:products.view')->name('products.export-excel');
+    Route::get('products/{product}/labels', [BarcodeController::class, 'labels'])
+        ->whereNumber('product')
+        ->middleware('permission:products.view')->name('products.labels');
+
+    Route::get('api/products/by-barcode', [BarcodeController::class, 'lookup'])
+        ->middleware('permission:products.view|sales.create')->name('api.products.by-barcode');
+    Route::post('api/products/generate-barcode', [BarcodeController::class, 'generate'])
+        ->middleware('permission:products.manage')->name('api.products.generate-barcode');
 
     Route::middleware('permission:products.manage')->group(function () {
         Route::resource('products', ProductController::class)->except(['index', 'show']);

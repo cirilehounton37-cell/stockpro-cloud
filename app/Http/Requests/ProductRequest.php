@@ -2,9 +2,11 @@
 
 namespace App\Http\Requests;
 
+use App\Services\BarcodeService;
 use App\Support\TenantContext;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class ProductRequest extends FormRequest
 {
@@ -34,14 +36,36 @@ class ProductRequest extends FormRequest
                 'max:255',
                 Rule::unique('products', 'barcode')->where('company_id', $companyId)->ignore($productId),
             ],
-            'category_id'    => ['required', Rule::exists('categories', 'id')->where('company_id', $companyId)],
-            'supplier_id'    => ['nullable', Rule::exists('suppliers', 'id')->where('company_id', $companyId)],
-            'photo'          => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:2048'],
-            'purchase_price' => ['required', 'integer', 'min:0'],
-            'sale_price'     => ['required', 'integer', 'min:0'],
-            'stock_quantity' => ['required', 'integer', 'min:0'],
-            'stock_alert'    => ['required', 'integer', 'min:0'],
-            'unit'           => ['required', 'string', 'max:50'],
+            'barcode_type'         => ['nullable', 'string', 'in:' . implode(',', array_keys(BarcodeService::FORMATS))],
+            'category_id'          => ['required', Rule::exists('categories', 'id')->where('company_id', $companyId)],
+            'supplier_id'          => ['nullable', Rule::exists('suppliers', 'id')->where('company_id', $companyId)],
+            'photo'                => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:2048'],
+            'purchase_price'       => ['required', 'integer', 'min:0'],
+            'sale_price'           => ['required', 'integer', 'min:0'],
+            'stock_quantity'       => ['required', 'integer', 'min:0'],
+            'stock_alert'          => ['required', 'integer', 'min:0'],
+            'unit'                 => ['required', 'string', 'max:50'],
+            'secondary_unit'       => ['nullable', 'string', 'max:50'],
+            'unit_conversion_rate' => ['nullable', 'integer', 'min:1', 'max:100000'],
+        ];
+    }
+
+    public function after(): array
+    {
+        return [
+            function (Validator $validator): void {
+                $barcode = trim((string) $this->input('barcode', ''));
+                if ($barcode === '') {
+                    return;
+                }
+                $check = app(BarcodeService::class)->validateAndDetect(
+                    $barcode,
+                    $this->input('barcode_type')
+                );
+                if (! $check['valid']) {
+                    $validator->errors()->add('barcode', $check['message'] ?? 'Code-barres invalide.');
+                }
+            },
         ];
     }
 }
