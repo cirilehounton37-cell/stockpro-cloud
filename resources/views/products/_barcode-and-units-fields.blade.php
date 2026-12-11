@@ -1,6 +1,6 @@
 @php
     $editingProductId = $product->id ?? null;
-    $initialBarcode = old('barcode', $product->barcode ?? '');
+    $initialBarcode = old('barcode', $product->barcode ?? request('barcode', ''));
     $initialBarcodeType = old('barcode_type', $product->barcode_type ?? 'AUTO');
     $initialUnit = old('unit', $product->unit ?? ($units[0] ?? 'pièce'));
     $initialSecondaryUnit = old('secondary_unit', $product->secondary_unit ?? '');

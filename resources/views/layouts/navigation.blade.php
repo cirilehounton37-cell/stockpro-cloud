@@ -68,7 +68,8 @@
                         <div x-show="open" x-cloak
                              class="absolute left-0 mt-2 w-56 rounded-xl bg-[#172b49] border border-white/10 shadow-xl p-1.5 space-y-1 z-50">
                             @can('sales.create')
-                                <a href="{{ route('sales.create') }}" class="{{ $dropdownItemClass(request()->routeIs('sales.create')) }}">Nouvelle vente</a>
+                                <a href="{{ route('sales.create') }}" class="{{ $dropdownItemClass(request()->routeIs('sales.create') && request('scan') !== 'camera') }}">Nouvelle vente</a>
+                                <a href="{{ route('sales.create', ['scan' => 'camera']) }}" class="{{ $dropdownItemClass(request()->routeIs('sales.create') && request('scan') === 'camera') }}">Scanner (Caméra / USB)</a>
                             @endcan
                             @can('sales.view')
                                 <a href="{{ route('sales.index') }}" class="{{ $dropdownItemClass(request()->routeIs('sales.index', 'sales.show')) }}">Ventes & Factures</a>

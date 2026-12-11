@@ -312,6 +312,10 @@
                             onScan: (code) => this.handleScannedCode(code),
                         });
                     }
+
+                    if (new URLSearchParams(window.location.search).get('scan') === 'camera') {
+                        this.setScanMode('camera');
+                    }
                 },
 
                 async setScanMode(mode) {

@@ -30,10 +30,52 @@
                 <div class="p-3 bg-red-100 text-red-800 rounded">{{ session('error') }}</div>
             @endif
 
-            <form method="GET" action="{{ route('products.index') }}" class="grid grid-cols-1 md:grid-cols-6 gap-4 bg-white p-4 rounded-lg shadow-sm items-end">
+            <form method="GET" action="{{ route('products.index') }}"
+                  x-data="productsIndexScanner({
+                      lookupUrl: @js(route('api.products.by-barcode')),
+                      createUrl: @js(route('products.create')),
+                      canManage: @js(auth()->user()->can('products.manage')),
+                  })"
+                  x-init="init()"
+                  class="grid grid-cols-1 md:grid-cols-6 gap-4 bg-white p-4 rounded-lg shadow-sm items-end">
                 <div class="md:col-span-2">
-                    <x-input-label for="search" value="Recherche (nom, réf., code-barres)" />
-                    <x-text-input id="search" name="search" type="text" class="mt-1 block w-full" :value="request('search')" />
+                    <x-input-label for="search" value="Recherche (nom, marque, réf., code-barres)" />
+                    <div class="mt-1 flex gap-2">
+                        <x-text-input id="search" name="search" type="text" class="block w-full" :value="request('search')" />
+                        <button type="button" @click="toggleCamera()"
+                                class="px-3 py-2 rounded-md text-xs font-bold whitespace-nowrap transition"
+                                :class="cameraOpen ? 'bg-red-600 text-white hover:bg-red-700' : 'bg-[#18bd8b] text-[#101d35] hover:bg-[#42dfad]'">
+                            <span x-text="cameraOpen ? 'Arrêter' : 'Scanner'"></span>
+                        </button>
+                    </div>
+                </div>
+
+                <div x-show="cameraOpen || scanMessage" x-cloak class="md:col-span-6 space-y-2">
+                    <div x-show="scanMessage" class="p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-xs flex flex-wrap items-center justify-between gap-2">
+                        <span x-text="scanMessage"></span>
+                        <a x-show="missingCreateUrl" :href="missingCreateUrl"
+                           class="px-3 py-1 rounded bg-[#101d35] text-white font-bold hover:bg-[#172b49]">
+                            + Créer un produit avec ce code
+                        </a>
+                    </div>
+                    <div x-show="cameraOpen" class="bg-[#101d35] text-white rounded-xl p-3 space-y-2">
+                        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <span class="font-semibold text-[#42dfad]">Scanner un code-barres pour rechercher ou créer le produit</span>
+                            <div class="flex items-center gap-2">
+                                <select x-show="cameras.length > 1" x-model="selectedCameraId" @change="restartCamera()"
+                                        class="rounded bg-[#172b49] border border-white/20 text-white text-xs py-1 px-2">
+                                    <template x-for="cam in cameras" :key="cam.deviceId">
+                                        <option :value="cam.deviceId" x-text="cam.label"></option>
+                                    </template>
+                                </select>
+                                <button type="button" @click="stopCamera()" class="px-2.5 py-1 rounded bg-red-600 hover:bg-red-700 font-semibold">Fermer</button>
+                            </div>
+                        </div>
+                        <div x-show="cameraError" class="p-2 rounded bg-red-500/20 border border-red-400 text-red-100 text-xs" x-text="cameraError"></div>
+                        <div class="max-w-sm mx-auto rounded-lg overflow-hidden bg-black aspect-video">
+                            <video x-ref="indexVideoEl" class="w-full h-full object-cover" autoplay muted playsinline></video>
+                        </div>
+                    </div>
                 </div>
                 <div>
                     <x-input-label for="category_id" value="Catégorie" />
@@ -168,4 +210,100 @@
             <div>{{ $products->links() }}</div>
         </div>
     </div>
+
+    <script>
+        function productsIndexScanner(cfg) {
+            let webcam = null;
+            return {
+                cameraOpen: false,
+                cameras: [],
+                selectedCameraId: '',
+                cameraError: '',
+                scanMessage: '',
+                missingCreateUrl: '',
+
+                init() {
+                    if (window.StockProScanner) {
+                        window.StockProScanner.attachHidScanner({
+                            isEnabled: () => true,
+                            onScan: (code) => this.handleCode(code),
+                        });
+                    }
+                },
+
+                async toggleCamera() {
+                    if (this.cameraOpen) {
+                        this.stopCamera();
+                        return;
+                    }
+                    this.cameraOpen = true;
+                    this.cameraError = '';
+                    await this.$nextTick();
+                    await this.startCamera();
+                },
+
+                async startCamera() {
+                    if (!window.StockProScanner) {
+                        this.cameraError = 'Module scanner non chargé.';
+                        return;
+                    }
+                    webcam = webcam || window.StockProScanner.createWebcamScanner();
+                    try {
+                        this.cameras = await webcam.listCameras();
+                        if (this.cameras.length === 0) {
+                            this.cameraError = 'Aucune caméra détectée sur cet appareil.';
+                            return;
+                        }
+                        if (!this.selectedCameraId) {
+                            const back = this.cameras.find(c => /back|rear|environment/i.test(c.label));
+                            this.selectedCameraId = (back || this.cameras[0]).deviceId;
+                        }
+                        await webcam.start(this.$refs.indexVideoEl, this.selectedCameraId, (code) => {
+                            this.stopCamera();
+                            this.handleCode(code);
+                        });
+                    } catch (err) {
+                        this.cameraError = webcam.friendlyError(err);
+                    }
+                },
+
+                async restartCamera() {
+                    if (webcam) webcam.stop();
+                    this.cameraError = '';
+                    await this.startCamera();
+                },
+
+                stopCamera() {
+                    if (webcam) webcam.stop();
+                    this.cameraOpen = false;
+                },
+
+                async handleCode(rawCode) {
+                    const code = String(rawCode || '').trim();
+                    if (!code) return;
+                    if (window.StockProScanner) window.StockProScanner.playScanBeep(true);
+
+                    try {
+                        const res = await fetch(`${cfg.lookupUrl}?code=${encodeURIComponent(code)}`, {
+                            headers: { 'Accept': 'application/json' },
+                        });
+                        if (res.ok) {
+                            const data = await res.json();
+                            if (data.found && data.product?.show_url) {
+                                window.location.href = data.product.show_url;
+                                return;
+                            }
+                        }
+                    } catch {
+                        // fallback to text filter
+                    }
+
+                    this.scanMessage = `Aucun produit enregistré avec le code « ${code} ».`;
+                    this.missingCreateUrl = cfg.canManage
+                        ? `${cfg.createUrl}?barcode=${encodeURIComponent(code)}`
+                        : '';
+                },
+            };
+        }
+    </script>
 </x-app-layout>

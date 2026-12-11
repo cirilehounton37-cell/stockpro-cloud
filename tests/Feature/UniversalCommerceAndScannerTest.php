@@ -173,5 +173,15 @@ class UniversalCommerceAndScannerTest extends TestCase
             ->assertSee('USB / Bluetooth')
             ->assertSee('Scanner avec la caméra')
             ->assertSee('Scanner actif');
+
+        $this->actingAs($admin)
+            ->get(route('products.index'))
+            ->assertOk()
+            ->assertSee('productsIndexScanner', false);
+
+        $this->actingAs($admin)
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertSee('Scanner code-barres');
     }
 }

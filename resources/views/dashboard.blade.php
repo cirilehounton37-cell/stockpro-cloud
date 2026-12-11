@@ -11,6 +11,10 @@
             </div>
             <div class="flex items-center gap-2 flex-wrap">
                 @can('sales.create')
+                    <a href="{{ route('sales.create', ['scan' => 'camera']) }}"
+                       class="inline-flex items-center px-4 py-2 bg-[#101d35] hover:bg-[#172b49] text-[#42dfad] text-xs font-bold uppercase rounded-lg transition border border-[#18bd8b]/40">
+                        Scanner code-barres
+                    </a>
                     <a href="{{ route('sales.create') }}"
                        class="inline-flex items-center px-4 py-2 bg-[#18bd8b] hover:bg-[#42dfad] text-[#101d35] text-xs font-bold uppercase rounded-lg transition">
                         + Nouvelle vente
