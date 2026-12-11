@@ -111,7 +111,7 @@ export function createWebcamScanner() {
             const name = err?.name || '';
             const msg = String(err?.message || '');
             if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
-                return "Autorisation caméra refusée. Autorisez l'accès caméra dans votre navigateur puis réessayez.";
+                return "Autorisation caméra refusée. Cliquez sur l'icône cadenas/caméra à gauche de l'adresse web pour autoriser la caméra, puis cliquez sur Redémarrer.";
             }
             if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
                 return 'Aucune caméra détectée sur cet appareil. Vous pouvez utiliser un scanner USB/Bluetooth ou la saisie manuelle.';

@@ -46,6 +46,7 @@ class Phase10SecurityAndDeploymentTest extends TestCase
         $response->assertHeader('X-Frame-Options', 'SAMEORIGIN');
         $response->assertHeader('X-Content-Type-Options', 'nosniff');
         $response->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+        $response->assertHeader('Permissions-Policy', 'camera=(self), microphone=(), geolocation=()');
     }
 
     public function test_unauthenticated_users_are_blocked_from_all_private_routes(): void
