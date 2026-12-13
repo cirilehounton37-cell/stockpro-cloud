@@ -1,17 +1,24 @@
 <x-app-layout>
     <x-slot name="header">
-        <x-module-header title="Historique des achats &amp; approvisionnements" subtitle="Réceptions, bons de commande et règlements fournisseurs" icon="truck" color="#F97316">
-            <a href="{{ route('purchases.create') }}" class="sp-btn-orange">
+        <x-module-header title="Historique des achats & approvisionnements" subtitle="Réceptions, bons de commande et règlements fournisseurs" icon="truck" color="#F97316">
+            <button type="button" @click="$dispatch('open-drawer', 'purchase-create')" class="sp-btn-orange">
                 <x-icon name="plus-circle" class="w-4 h-4" />
                 <span>Nouvel achat</span>
-            </a>
+            </button>
         </x-module-header>
     </x-slot>
 
     <div class="py-6">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
             @if (session('success'))
-                <div class="mb-4 p-3 bg-green-100 text-green-800 rounded">{{ session('success') }}</div>
+                <div class="mb-4 p-3 bg-green-100 text-green-800 rounded flex flex-wrap items-center justify-between gap-2">
+                    <span>{{ session('success') }}</span>
+                    @if (session('created_purchase_id'))
+                        <a href="{{ route('purchases.show', session('created_purchase_id')) }}" class="px-3 py-1 rounded bg-[#14213D] text-white text-xs font-bold hover:opacity-90">
+                            Voir le bon / facture
+                        </a>
+                    @endif
+                </div>
             @endif
             @if (session('error'))
                 <div class="mb-4 p-3 bg-red-100 text-red-800 rounded">{{ session('error') }}</div>
@@ -39,7 +46,7 @@
                     <select id="supplier_id" name="supplier_id" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
                         <option value="">Tous</option>
                         @foreach ($suppliers as $supplier)
-                            <option value="{{ $supplier->id }}" @selected(request('supplier_id') == $supplier->id)>{{ $supplier->name }}</option>
+                            <option value="{{ data_get($supplier, 'id') }}" @selected(request('supplier_id') == data_get($supplier, 'id'))>{{ data_get($supplier, 'name') }}</option>
                         @endforeach
                     </select>
                 </div>
@@ -103,4 +110,47 @@
             <div class="mt-4">{{ $purchases->links() }}</div>
         </div>
     </div>
+
+    @php
+        $openPurchaseDrawer = request()->query('open') === 'create'
+            || (($errors->any() || session('error')) && old('_drawer') === 'purchase_create');
+    @endphp
+    <x-side-drawer
+        name="purchase-create"
+        title="Enregistrer un achat"
+        subtitle="Réception de stock, remise et règlement fournisseur"
+        icon="truck"
+        iconColor="#F97316"
+        maxWidth="w-full md:w-[76vw] lg:w-[48vw] lg:min-w-[560px]"
+        :initiallyOpen="$openPurchaseDrawer"
+    >
+        <form method="POST" action="{{ route('purchases.store') }}"
+              x-data="purchaseForm()"
+              @submit="if (submitting) { $event.preventDefault(); return; } submitting = true;"
+              class="flex-1 flex flex-col min-h-0">
+            @csrf
+            <input type="hidden" name="_drawer" value="purchase_create" />
+
+            <div class="flex-1 overflow-y-auto px-5 sm:px-6 py-4 space-y-4 bg-white">
+                @include('purchases._form-fields', ['inDrawer' => true])
+            </div>
+
+            <div class="shrink-0 px-5 sm:px-6 py-3.5 border-t border-slate-200 bg-white grid grid-cols-2 gap-3">
+                <button type="button" @click="$dispatch('close-drawer', 'purchase-create')"
+                        class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-bold transition">
+                    <x-icon name="x" class="w-4 h-4" />
+                    <span>Annuler</span>
+                </button>
+                <button type="submit" :disabled="rows.length === 0 || !supplierId || submitting"
+                        class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-sm font-extrabold shadow-sm transition disabled:opacity-50 disabled:cursor-not-allowed">
+                    <svg x-show="submitting" x-cloak class="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                    </svg>
+                    <span x-show="!submitting" class="inline-flex"><x-icon name="save" class="w-4 h-4" /></span>
+                    <span x-text="submitting ? 'Enregistrement...' : 'Enregistrer l\'achat'"></span>
+                </button>
+            </div>
+        </form>
+    </x-side-drawer>
 </x-app-layout>

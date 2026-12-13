@@ -10,10 +10,10 @@
                     <x-icon name="upload" class="w-4 h-4 text-[#10B981]" />
                     <span>Importer Excel</span>
                 </a>
-                <a href="{{ route('products.create') }}" class="sp-btn-violet">
+                <button type="button" @click="$dispatch('open-drawer', 'product-create')" class="sp-btn-violet">
                     <x-icon name="plus-circle" class="w-4 h-4" />
                     <span>Nouveau produit</span>
-                </a>
+                </button>
             @endcan
         </x-module-header>
     </x-slot>
@@ -51,10 +51,11 @@
                 <div x-show="cameraOpen || scanMessage" x-cloak class="md:col-span-6 space-y-2">
                     <div x-show="scanMessage" class="p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-xs flex flex-wrap items-center justify-between gap-2">
                         <span x-text="scanMessage"></span>
-                        <a x-show="missingCreateUrl" :href="missingCreateUrl"
-                           class="px-3 py-1 rounded bg-[#101d35] text-white font-bold hover:bg-[#172b49]">
+                        <button type="button" x-show="missingCreateCode"
+                                @click="$dispatch('prefill-create-barcode', missingCreateCode); $dispatch('open-drawer', 'product-create')"
+                                class="px-3 py-1 rounded bg-[#101d35] text-white font-bold hover:bg-[#172b49]">
                             + Créer un produit avec ce code
-                        </a>
+                        </button>
                     </div>
                     <div x-show="cameraOpen" class="bg-[#101d35] text-white rounded-xl p-3 space-y-2">
                         <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -219,9 +220,40 @@
                                             <x-icon name="eye" class="w-3.5 h-3.5" /><span>Détails</span>
                                         </a>
                                         @can('products.manage')
-                                            <a href="{{ route('products.edit', $product) }}" class="inline-flex items-center gap-1 text-[#F97316] font-semibold hover:underline">
+                                            @php
+                                                $editPayload = [
+                                                    'id'                   => $product->id,
+                                                    'designation'          => $product->designation,
+                                                    'category_id'          => $product->category_id,
+                                                    'subcategory'          => $product->subcategory,
+                                                    'brand'                => $product->brand,
+                                                    'reference'            => $product->reference,
+                                                    'description'          => $product->description,
+                                                    'barcode'              => $product->barcode,
+                                                    'barcode_type'         => $product->barcode_type ?? 'AUTO',
+                                                    'purchase_price'       => (int) $product->purchase_price,
+                                                    'sale_price'           => (int) $product->sale_price,
+                                                    'promo_price'          => $product->promo_price !== null ? (int) $product->promo_price : null,
+                                                    'stock_quantity'       => (int) $product->stock_quantity,
+                                                    'stock_alert'          => (int) $product->stock_alert,
+                                                    'unit'                 => $product->unit,
+                                                    'store_id'             => $product->store_id,
+                                                    'supplier_id'          => $product->supplier_id,
+                                                    'secondary_unit'       => $product->secondary_unit,
+                                                    'unit_conversion_rate' => (int) ($product->unit_conversion_rate ?? 1),
+                                                    'secondary_unit_price' => $product->secondary_unit_price !== null ? (int) $product->secondary_unit_price : null,
+                                                    'purchase_date'        => $product->purchase_date?->format('Y-m-d'),
+                                                    'expiry_date'          => $product->expiry_date?->format('Y-m-d'),
+                                                    'warranty_months'      => (int) ($product->warranty_months ?? 0),
+                                                    'created_at_formatted' => $product->created_at?->format('d/m/Y') ?? '',
+                                                    'photo_url'            => $product->photo_path ? Storage::url($product->photo_path) : null,
+                                                ];
+                                            @endphp
+                                            <button type="button"
+                                                    @click="$dispatch('open-product-edit', @js($editPayload))"
+                                                    class="inline-flex items-center gap-1 text-[#F97316] font-semibold hover:underline">
                                                 <x-icon name="pencil" class="w-3.5 h-3.5" /><span>Modifier</span>
-                                            </a>
+                                            </button>
                                             <form method="POST" action="{{ route('products.destroy', $product) }}" class="inline" onsubmit="return confirm('Archiver ce produit ?');">
                                                 @csrf
                                                 @method('DELETE')
@@ -247,6 +279,93 @@
         </div>
     </div>
 
+    @can('products.manage')
+        @php
+            $openProductCreateDrawer = request()->query('open') === 'create'
+                || ($errors->any() && old('_drawer') === 'product_create');
+            $drawerAdvancedErrorFields = ['stock_quantity', 'stock_alert', 'unit', 'store_id', 'supplier_id', 'barcode_type', 'secondary_unit', 'unit_conversion_rate', 'secondary_unit_price', 'purchase_date', 'expiry_date', 'warranty_months', 'photo'];
+            $openDrawerAdvanced = $openProductCreateDrawer
+                && collect($drawerAdvancedErrorFields)->contains(fn ($f) => $errors->has($f));
+        @endphp
+
+        <x-side-drawer
+            name="product-create"
+            title="Ajouter un produit"
+            subtitle="Remplissez le formulaire pour ajouter un nouveau produit"
+            icon="package"
+            iconColor="#2563EB"
+            maxWidth="w-full md:w-[70vw] lg:w-[44vw] lg:min-w-[540px]"
+            :initiallyOpen="$openProductCreateDrawer"
+        >
+            <form
+                method="POST"
+                action="{{ route('products.store') }}"
+                enctype="multipart/form-data"
+                x-data="productCreateFormState({
+                    inDrawer: true,
+                    brands: @js(($brands ?? collect())->values()->all()),
+                    subcategoriesByCategory: @js($subcategoriesByCategory ?? []),
+                    initialCategoryId: @js((string) old('category_id', '')),
+                    initialSubcategory: @js((string) old('subcategory', '')),
+                    initialBrand: @js((string) old('brand', '')),
+                    initialPurchasePrice: @js((int) old('purchase_price', 0)),
+                    initialSalePrice: @js((int) old('sale_price', 0)),
+                    initialPromoPrice: @js(old('promo_price', '')),
+                    initialStockQuantity: @js((int) old('stock_quantity', 0)),
+                    initialStockAlert: @js((int) old('stock_alert', $defaultAlert ?? 5)),
+                    initialUnit: @js((string) old('unit', $units[0] ?? 'pièce')),
+                    initialBarcode: @js((string) old('barcode', '')),
+                    initialType: @js((string) old('barcode_type', 'AUTO')),
+                    initiallyAdvancedOpen: @js($openDrawerAdvanced),
+                    lookupUrl: @js(route('api.products.by-barcode')),
+                    generateUrl: @js(route('api.products.generate-barcode')),
+                    csrfToken: @js(csrf_token()),
+                })"
+                x-init="init()"
+                x-on:prefill-create-barcode.window="prefillBarcode($event.detail)"
+                x-on:drawer-closed.window="if ($event.detail === 'product-create') stopCamera()"
+                @submit="handleSubmit($event)"
+                class="flex-1 flex flex-col min-h-0"
+            >
+                @csrf
+                <input type="hidden" name="_drawer" value="product_create" />
+
+                <div class="flex-1 overflow-y-auto px-5 sm:px-6 py-4 space-y-3.5 bg-white">
+                    @include('products._create-form-fields', ['inDrawer' => true])
+                </div>
+
+                {{-- Pied de page fixe Annuler / Enregistrer le produit --}}
+                <div class="shrink-0 px-5 sm:px-6 py-3.5 border-t border-slate-200 bg-white grid grid-cols-2 gap-3">
+                    <button
+                        type="button"
+                        @click="$dispatch('close-drawer', 'product-create')"
+                        class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-bold transition"
+                    >
+                        <x-icon name="x" class="w-4 h-4" />
+                        <span>Annuler</span>
+                    </button>
+
+                    <button
+                        type="submit"
+                        :disabled="submitting"
+                        class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-sm font-extrabold shadow-sm transition disabled:opacity-60 disabled:cursor-not-allowed"
+                    >
+                        <svg x-show="submitting" x-cloak class="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                        </svg>
+                        <span x-show="!submitting" class="inline-flex">
+                            <x-icon name="save" class="w-4 h-4" />
+                        </span>
+                        <span x-text="submitting ? 'Enregistrement...' : 'Enregistrer le produit'"></span>
+                    </button>
+                </div>
+            </form>
+        </x-side-drawer>
+
+        @include('products._edit-drawer-form', ['editReturnTo' => 'index'])
+    @endcan
+
     <script>
         function productsIndexScanner(cfg) {
             let webcam = null;
@@ -257,11 +376,12 @@
                 cameraError: '',
                 scanMessage: '',
                 missingCreateUrl: '',
+                missingCreateCode: '',
 
                 init() {
                     if (window.StockProScanner) {
                         window.StockProScanner.attachHidScanner({
-                            isEnabled: () => true,
+                            isEnabled: () => !window.__spDrawerOpen,
                             onScan: (code) => this.handleCode(code),
                         });
                     }
@@ -336,6 +456,7 @@
                     }
 
                     this.scanMessage = `Aucun produit enregistré avec le code « ${code} ».`;
+                    this.missingCreateCode = cfg.canManage ? code : '';
                     this.missingCreateUrl = cfg.canManage
                         ? `${cfg.createUrl}?barcode=${encodeURIComponent(code)}`
                         : '';

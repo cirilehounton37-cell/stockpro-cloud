@@ -14,98 +14,56 @@
                 <div class="mb-4 p-3 bg-red-100 text-red-800 rounded">{{ session('error') }}</div>
             @endif
 
-            <form method="POST" action="{{ route('products.store') }}" enctype="multipart/form-data"
-                  x-data="{ purchase: {{ (int) old('purchase_price', 0) }}, sale: {{ (int) old('sale_price', 0) }} }"
-                  class="bg-white shadow-sm rounded-lg p-6 space-y-4">
+            <form
+                method="POST"
+                action="{{ route('products.store') }}"
+                enctype="multipart/form-data"
+                x-data="productCreateFormState({
+                    inDrawer: false,
+                    brands: @js(($brands ?? collect())->values()->all()),
+                    subcategoriesByCategory: @js($subcategoriesByCategory ?? []),
+                    initialCategoryId: @js((string) old('category_id', '')),
+                    initialSubcategory: @js((string) old('subcategory', '')),
+                    initialBrand: @js((string) old('brand', '')),
+                    initialPurchasePrice: @js((int) old('purchase_price', 0)),
+                    initialSalePrice: @js((int) old('sale_price', 0)),
+                    initialPromoPrice: @js(old('promo_price', '')),
+                    initialStockQuantity: @js((int) old('stock_quantity', 0)),
+                    initialStockAlert: @js((int) old('stock_alert', $defaultAlert ?? 5)),
+                    initialUnit: @js((string) old('unit', $units[0] ?? 'pièce')),
+                    initialBarcode: @js((string) old('barcode', request('barcode', ''))),
+                    initialType: @js((string) old('barcode_type', 'AUTO')),
+                    initiallyAdvancedOpen: @js($errors->any()),
+                    lookupUrl: @js(route('api.products.by-barcode')),
+                    generateUrl: @js(route('api.products.generate-barcode')),
+                    csrfToken: @js(csrf_token()),
+                })"
+                x-init="init()"
+                @submit="handleSubmit($event)"
+                class="bg-white shadow-sm rounded-2xl border border-slate-200 p-6 space-y-5"
+            >
                 @csrf
 
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                        <x-input-label for="designation" value="Désignation *" />
-                        <x-text-input id="designation" name="designation" type="text" class="mt-1 block w-full" :value="old('designation')" required autofocus />
-                        <x-input-error :messages="$errors->get('designation')" class="mt-2" />
-                    </div>
+                @include('products._create-form-fields', ['inDrawer' => false])
 
-                    <div>
-                        <x-input-label for="brand" value="Marque" />
-                        <x-text-input id="brand" name="brand" type="text" class="mt-1 block w-full" :value="old('brand')" placeholder="Ex: HP, Samsung, Nestlé..." />
-                        <x-input-error :messages="$errors->get('brand')" class="mt-2" />
-                    </div>
-
-                    <div class="md:col-span-2">
-                        <x-input-label for="reference" value="Référence" />
-                        <x-text-input id="reference" name="reference" type="text" class="mt-1 block w-full" :value="old('reference')" />
-                        <x-input-error :messages="$errors->get('reference')" class="mt-2" />
-                    </div>
-
-                    <div>
-                        <x-input-label for="category_id" value="Catégorie *" />
-                        <select id="category_id" name="category_id" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm text-sm" required>
-                            <option value="">-- Sélectionner --</option>
-                            @foreach ($categories as $cat)
-                                <option value="{{ $cat->id }}" @selected(old('category_id') == $cat->id)>{{ $cat->name }}</option>
-                            @endforeach
-                        </select>
-                        <x-input-error :messages="$errors->get('category_id')" class="mt-2" />
-                    </div>
-
-                    <div>
-                        <x-input-label for="supplier_id" value="Fournisseur principal" />
-                        <select id="supplier_id" name="supplier_id" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm text-sm">
-                            <option value="">-- Aucun --</option>
-                            @foreach ($suppliers as $sup)
-                                <option value="{{ $sup->id }}" @selected(old('supplier_id') == $sup->id)>{{ $sup->name }}</option>
-                            @endforeach
-                        </select>
-                        <x-input-error :messages="$errors->get('supplier_id')" class="mt-2" />
-                    </div>
-
-                    <div>
-                        <x-input-label for="purchase_price" value="Prix d'achat (FCFA) *" />
-                        <x-text-input id="purchase_price" name="purchase_price" type="number" min="0" x-model.number="purchase" class="mt-1 block w-full" :value="old('purchase_price')" required />
-                        <x-input-error :messages="$errors->get('purchase_price')" class="mt-2" />
-                    </div>
-
-                    <div>
-                        <x-input-label for="sale_price" value="Prix de vente (FCFA) *" />
-                        <x-text-input id="sale_price" name="sale_price" type="number" min="0" x-model.number="sale" class="mt-1 block w-full" :value="old('sale_price')" required />
-                        <x-input-error :messages="$errors->get('sale_price')" class="mt-2" />
-                        <p class="mt-1 text-xs font-semibold" :class="(sale - purchase) >= 0 ? 'text-emerald-700' : 'text-red-600'">
-                            Marge unitaire : <span x-text="(Number(sale || 0) - Number(purchase || 0)).toLocaleString('fr-FR')"></span> FCFA
-                        </p>
-                    </div>
-
-                    <div>
-                        <x-input-label for="stock_quantity" value="Quantité disponible *" />
-                        <x-text-input id="stock_quantity" name="stock_quantity" type="number" min="0" class="mt-1 block w-full" :value="old('stock_quantity', 0)" required />
-                        <x-input-error :messages="$errors->get('stock_quantity')" class="mt-2" />
-                    </div>
-
-                    <div>
-                        <x-input-label for="stock_alert" value="Quantité minimale (seuil d'alerte) *" />
-                        <x-text-input id="stock_alert" name="stock_alert" type="number" min="0" class="mt-1 block w-full" :value="old('stock_alert', $defaultAlert ?? 5)" required />
-                        <x-input-error :messages="$errors->get('stock_alert')" class="mt-2" />
-                    </div>
-
-                    @include('products._barcode-and-units-fields')
-
-                    <div>
-                        <x-input-label for="photo" value="Photo du produit (jpeg/png/webp, max 2 Mo)" />
-                        <input id="photo" name="photo" type="file" class="mt-1 block w-full text-sm" accept="image/jpeg,image/png,image/webp" />
-                        <x-input-error :messages="$errors->get('photo')" class="mt-2" />
-                    </div>
-
-                    <div class="md:col-span-2">
-                        <x-input-label for="description" value="Description" />
-                        <textarea id="description" name="description" rows="3" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm text-sm">{{ old('description') }}</textarea>
-                        <x-input-error :messages="$errors->get('description')" class="mt-2" />
-                    </div>
-                </div>
-
-                <div class="flex justify-end items-center gap-4 pt-2">
-                    <a href="{{ route('products.index') }}" class="text-sm text-gray-600 hover:underline">Annuler</a>
-                    <button type="submit" class="inline-flex items-center px-5 py-2.5 bg-[#18bd8b] hover:bg-[#42dfad] text-[#101d35] rounded-md font-bold text-xs uppercase tracking-widest">
-                        Créer le produit
+                <div class="flex justify-end items-center gap-3 pt-4 border-t border-slate-200">
+                    <a href="{{ route('products.index') }}" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition">
+                        <x-icon name="x" class="w-4 h-4" />
+                        <span>Annuler</span>
+                    </a>
+                    <button
+                        type="submit"
+                        :disabled="submitting"
+                        class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-xs font-extrabold shadow-sm transition disabled:opacity-60 disabled:cursor-not-allowed"
+                    >
+                        <svg x-show="submitting" x-cloak class="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                        </svg>
+                        <span x-show="!submitting" class="inline-flex">
+                            <x-icon name="check-circle-2" class="w-4 h-4" />
+                        </span>
+                        <span x-text="submitting ? 'Enregistrement...' : 'Enregistrer le produit'"></span>
                     </button>
                 </div>
             </form>

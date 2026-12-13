@@ -16,22 +16,28 @@ class Purchase extends Model
     protected $fillable = [
         'company_id',
         'reference',
+        'purchase_date',
+        'invoice_number',
         'supplier_id',
         'user_id',
         'status',
         'cancelled_at',
         'total_amount',
+        'discount',
         'amount_paid',
         'balance_due',
         'due_date',
+        'notes',
     ];
 
     protected $casts = [
-        'cancelled_at' => 'datetime',
-        'due_date'     => 'date',
-        'total_amount' => 'integer',
-        'amount_paid'  => 'integer',
-        'balance_due'  => 'integer',
+        'purchase_date' => 'date',
+        'cancelled_at'  => 'datetime',
+        'due_date'      => 'date',
+        'total_amount'  => 'integer',
+        'discount'      => 'integer',
+        'amount_paid'   => 'integer',
+        'balance_due'   => 'integer',
     ];
 
     public function supplier(): BelongsTo

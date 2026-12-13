@@ -18,10 +18,39 @@
                 <span>Produits</span>
             </a>
             @can('products.manage')
-                <a href="{{ route('products.edit', $product) }}" class="sp-btn-orange">
+                @php
+                    $editPayloadShow = [
+                        'id'                   => $product->id,
+                        'designation'          => $product->designation,
+                        'category_id'          => $product->category_id,
+                        'subcategory'          => $product->subcategory,
+                        'brand'                => $product->brand,
+                        'reference'            => $product->reference,
+                        'description'          => $product->description,
+                        'barcode'              => $product->barcode,
+                        'barcode_type'         => $product->barcode_type ?? 'AUTO',
+                        'purchase_price'       => (int) $product->purchase_price,
+                        'sale_price'           => (int) $product->sale_price,
+                        'promo_price'          => $product->promo_price !== null ? (int) $product->promo_price : null,
+                        'stock_quantity'       => (int) $product->stock_quantity,
+                        'stock_alert'          => (int) $product->stock_alert,
+                        'unit'                 => $product->unit,
+                        'store_id'             => $product->store_id,
+                        'supplier_id'          => $product->supplier_id,
+                        'secondary_unit'       => $product->secondary_unit,
+                        'unit_conversion_rate' => (int) ($product->unit_conversion_rate ?? 1),
+                        'secondary_unit_price' => $product->secondary_unit_price !== null ? (int) $product->secondary_unit_price : null,
+                        'purchase_date'        => $product->purchase_date?->format('Y-m-d'),
+                        'expiry_date'          => $product->expiry_date?->format('Y-m-d'),
+                        'warranty_months'      => (int) ($product->warranty_months ?? 0),
+                        'created_at_formatted' => $product->created_at?->format('d/m/Y') ?? '',
+                        'photo_url'            => $product->photo_path ? Storage::url($product->photo_path) : null,
+                    ];
+                @endphp
+                <button type="button" @click="$dispatch('open-product-edit', @js($editPayloadShow))" class="sp-btn-orange">
                     <x-icon name="pencil" class="w-4 h-4" />
                     <span>Modifier</span>
-                </a>
+                </button>
             @endcan
         </x-module-header>
     </x-slot>
@@ -159,4 +188,8 @@
             <div>{{ $movements->links() }}</div>
         </div>
     </div>
+
+    @can('products.manage')
+        @include('products._edit-drawer-form', ['editReturnTo' => 'show'])
+    @endcan
 </x-app-layout>

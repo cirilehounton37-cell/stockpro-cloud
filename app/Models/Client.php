@@ -11,7 +11,7 @@ class Client extends Model
 {
     use HasFactory, BelongsToCompany;
 
-    protected $fillable = ['company_id', 'name', 'phone', 'email', 'address'];
+    protected $fillable = ['company_id', 'name', 'phone', 'email', 'address', 'city', 'notes'];
 
     public function sales(): HasMany
     {

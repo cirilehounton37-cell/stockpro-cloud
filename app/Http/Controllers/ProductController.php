@@ -7,6 +7,8 @@ use App\Http\Requests\ProductRequest;
 use App\Models\Category;
 use App\Models\Company;
 use App\Models\Product;
+use App\Models\ProductStore;
+use App\Models\Store;
 use App\Models\Supplier;
 use App\Services\AuditService;
 use App\Services\BarcodeService;
@@ -77,10 +79,12 @@ class ProductController extends Controller
             ->paginate(15)
             ->appends($request->except('page'));
 
-        $categories = Category::orderBy('name')->get();
-        $suppliers = Supplier::orderBy('name')->get(['id', 'name']);
+        $shared = $this->productFormSharedData();
 
-        return view('products.index', compact('products', 'categories', 'suppliers', 'sortKey', 'direction'));
+        return view('products.index', array_merge(
+            compact('products', 'sortKey', 'direction'),
+            $shared
+        ));
     }
 
     /**
@@ -88,13 +92,7 @@ class ProductController extends Controller
      */
     public function create(): View
     {
-        $categories = Category::orderBy('name')->get();
-        $suppliers = Supplier::orderBy('name')->get(['id', 'name']);
-        $units = $this->companyUnits();
-        $barcodeFormats = BarcodeService::FORMATS;
-        $defaultAlert = (int) (Company::find(TenantContext::id())?->default_stock_alert ?? 5);
-
-        return view('products.create', compact('categories', 'suppliers', 'units', 'barcodeFormats', 'defaultAlert'));
+        return view('products.create', $this->productFormSharedData());
     }
 
     /**
@@ -103,6 +101,7 @@ class ProductController extends Controller
     public function store(ProductRequest $request, BarcodeService $barcodes): RedirectResponse
     {
         $data = $request->validated();
+        unset($data['remove_photo']);
         $data = $this->prepareBarcodeAndUnits($data, $barcodes);
 
         if ($request->hasFile('photo')) {
@@ -110,6 +109,7 @@ class ProductController extends Controller
         }
 
         $product = Product::create($data);
+        $this->syncDefaultStoreStock($product);
 
         AuditService::log('product.created', "Ajout du produit {$product->designation}", $product);
 
@@ -121,7 +121,7 @@ class ProductController extends Controller
      */
     public function show(Product $product, BarcodeService $barcodes): View
     {
-        $product->load(['category', 'supplier']);
+        $product->load(['category', 'supplier', 'store']);
         $movements = $product->stockMovements()
             ->with('user:id,name')
             ->orderByDesc('created_at')
@@ -133,7 +133,10 @@ class ProductController extends Controller
             ? $barcodes->renderSvgDataUri($labelCode, $product->barcode_type, 2, 46)
             : null;
 
-        return view('products.show', compact('product', 'movements', 'barcodeSvg'));
+        return view('products.show', array_merge(
+            compact('product', 'movements', 'barcodeSvg'),
+            $this->productFormSharedData()
+        ));
     }
 
     /**
@@ -141,12 +144,10 @@ class ProductController extends Controller
      */
     public function edit(Product $product): View
     {
-        $categories = Category::orderBy('name')->get();
-        $suppliers = Supplier::orderBy('name')->get(['id', 'name']);
-        $units = $this->companyUnits();
-        $barcodeFormats = BarcodeService::FORMATS;
-
-        return view('products.edit', compact('product', 'categories', 'suppliers', 'units', 'barcodeFormats'));
+        return view('products.edit', array_merge(
+            ['product' => $product],
+            $this->productFormSharedData()
+        ));
     }
 
     /**
@@ -155,6 +156,8 @@ class ProductController extends Controller
     public function update(ProductRequest $request, Product $product, BarcodeService $barcodes): RedirectResponse
     {
         $data = $request->validated();
+        $removePhoto = ! empty($data['remove_photo']);
+        unset($data['remove_photo']);
         $data = $this->prepareBarcodeAndUnits($data, $barcodes);
 
         if ($request->hasFile('photo')) {
@@ -162,13 +165,82 @@ class ProductController extends Controller
                 Storage::disk('public')->delete($product->photo_path);
             }
             $data['photo_path'] = $request->file('photo')->store('products/' . TenantContext::id(), 'public');
+        } elseif ($removePhoto) {
+            if ($product->photo_path && Storage::disk('public')->exists($product->photo_path)) {
+                Storage::disk('public')->delete($product->photo_path);
+            }
+            $data['photo_path'] = null;
         }
 
         $product->update($data);
+        $this->syncDefaultStoreStock($product);
 
         AuditService::log('product.updated', "Modification du produit {$product->designation}", $product);
 
+        if ($request->input('_edit_return_to') === 'index') {
+            return redirect()->route('products.index')->with('success', 'Produit mis à jour');
+        }
+
         return redirect()->route('products.show', $product)->with('success', 'Produit mis à jour');
+    }
+
+    /**
+     * Données partagées par le catalogue et les formulaires produit (page ou tiroir latéral).
+     */
+    private function productFormSharedData(): array
+    {
+        $categories = Category::orderBy('name')->get();
+        $suppliers = Supplier::orderBy('name')->get(['id', 'name']);
+        $stores = Store::where('is_active', true)
+            ->orderByDesc('is_default')
+            ->orderBy('name')
+            ->get(['id', 'name', 'is_default']);
+        $subcategories = Product::query()
+            ->whereNotNull('subcategory')
+            ->where('subcategory', '!=', '')
+            ->distinct()
+            ->orderBy('subcategory')
+            ->pluck('subcategory');
+        $subcategoriesByCategory = Product::query()
+            ->whereNotNull('category_id')
+            ->whereNotNull('subcategory')
+            ->where('subcategory', '!=', '')
+            ->select('category_id', 'subcategory')
+            ->distinct()
+            ->orderBy('subcategory')
+            ->get()
+            ->groupBy('category_id')
+            ->map(fn ($rows) => $rows->pluck('subcategory')->values()->all())
+            ->all();
+        $brands = Product::query()
+            ->whereNotNull('brand')
+            ->where('brand', '!=', '')
+            ->distinct()
+            ->orderBy('brand')
+            ->pluck('brand');
+        $units = $this->companyUnits();
+        $barcodeFormats = BarcodeService::FORMATS;
+        $defaultAlert = (int) (Company::find(TenantContext::id())?->default_stock_alert ?? 5);
+
+        return compact('categories', 'suppliers', 'stores', 'subcategories', 'subcategoriesByCategory', 'brands', 'units', 'barcodeFormats', 'defaultAlert');
+    }
+
+    private function syncDefaultStoreStock(Product $product): void
+    {
+        if (! $product->store_id) {
+            return;
+        }
+
+        ProductStore::updateOrCreate(
+            [
+                'company_id' => $product->company_id ?? TenantContext::id(),
+                'store_id'   => $product->store_id,
+                'product_id' => $product->id,
+            ],
+            [
+                'quantity' => (int) $product->stock_quantity,
+            ]
+        );
     }
 
     private function prepareBarcodeAndUnits(array $data, BarcodeService $barcodes): array

@@ -20,7 +20,7 @@ class PurchaseService
     {
         return DB::transaction(function () use ($data, $user) {
             // 1. Calculer les lignes et le total
-            $total = 0;
+            $grossTotal = 0;
             $lines = [];
 
             foreach ($data['items'] as $item) {
@@ -37,7 +37,7 @@ class PurchaseService
                 }
 
                 $subtotal = $quantity * $unitCost;
-                $total += $subtotal;
+                $grossTotal += $subtotal;
 
                 $lines[] = [
                     'product_id' => $product->id,
@@ -46,6 +46,12 @@ class PurchaseService
                     'subtotal'   => $subtotal,
                 ];
             }
+
+            $discount = max(0, (int) ($data['discount'] ?? 0));
+            if ($discount > $grossTotal) {
+                throw new \Exception("La remise ({$discount} FCFA) dépasse le sous-total ({$grossTotal} FCFA).");
+            }
+            $total = max(0, $grossTotal - $discount);
 
             $amountPaid = (int) ($data['amount_paid'] ?? 0);
             if ($amountPaid > $total) {
@@ -68,14 +74,18 @@ class PurchaseService
 
             // 3. Créer l'achat ou le bon de commande
             $purchase = Purchase::create([
-                'reference'    => $reference,
-                'supplier_id'  => $data['supplier_id'],
-                'user_id'      => $user->id,
-                'status'       => $status,
-                'total_amount' => $total,
-                'amount_paid'  => $amountPaid,
-                'balance_due'  => $balanceDue,
-                'due_date'     => $balanceDue > 0 ? ($data['due_date'] ?? null) : null,
+                'reference'      => $reference,
+                'purchase_date'  => !empty($data['purchase_date']) ? $data['purchase_date'] : now()->toDateString(),
+                'invoice_number' => !empty($data['invoice_number']) ? trim((string) $data['invoice_number']) : null,
+                'supplier_id'    => $data['supplier_id'],
+                'user_id'        => $user->id,
+                'status'         => $status,
+                'total_amount'   => $total,
+                'discount'       => $discount,
+                'amount_paid'    => $amountPaid,
+                'balance_due'    => $balanceDue,
+                'due_date'       => $balanceDue > 0 ? ($data['due_date'] ?? null) : null,
+                'notes'          => !empty($data['notes']) ? trim((string) $data['notes']) : null,
             ]);
 
             // 4. Lignes, et entrée en stock uniquement si déjà réceptionné

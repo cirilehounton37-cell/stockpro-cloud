@@ -27,7 +27,7 @@ class SaleController extends Controller
 {
     public function index(Request $request): View
     {
-        $query = Sale::with(['seller', 'client', 'payments']);
+        $query = Sale::with(['seller', 'client', 'payments', 'items.product']);
 
         if ($request->filled('date_from')) {
             $query->whereDate('created_at', '>=', $request->input('date_from'));
@@ -45,11 +45,17 @@ class SaleController extends Controller
         $sales = $query->orderByDesc('created_at')->paginate(15)->appends($request->except('page'));
         $sellers = User::where('company_id', TenantContext::id())->orderBy('name')->get(['id', 'name']);
         $methodLabels = PaymentMethod::pluck('name', 'code')->all();
+        $shared = $this->salePosSharedData();
 
-        return view('sales.index', compact('sales', 'sellers', 'methodLabels'));
+        return view('sales.index', array_merge(compact('sales', 'sellers', 'methodLabels'), $shared));
     }
 
     public function create(): View
+    {
+        return view('sales.create', $this->salePosSharedData());
+    }
+
+    private function salePosSharedData(): array
     {
         $products = Product::where('stock_quantity', '>', 0)
             ->orderBy('designation')
@@ -91,7 +97,7 @@ class SaleController extends Controller
         $paymentMethods = PaymentMethod::where('is_active', true)->orderBy('sort_order')->get();
         $idempotencyKey = (string) Str::uuid();
 
-        return view('sales.create', compact('products', 'clients', 'paymentMethods', 'idempotencyKey', 'promotions'));
+        return compact('products', 'clients', 'paymentMethods', 'idempotencyKey', 'promotions');
     }
 
     public function store(SaleRequest $request): RedirectResponse
@@ -114,6 +120,12 @@ class SaleController extends Controller
             }
 
             return back()->withInput()->with('error', $e->getMessage());
+        }
+
+        if ($request->input('_drawer') === 'sale_create') {
+            return redirect()->route('sales.index')
+                ->with('success', "Vente {$sale->invoice_number} enregistrée avec succès.")
+                ->with('created_sale_id', $sale->id);
         }
 
         return redirect()->route('sales.show', $sale)->with('success', 'Vente enregistrée avec succès');

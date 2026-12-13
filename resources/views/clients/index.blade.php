@@ -6,10 +6,10 @@
                     <x-icon name="file-spreadsheet" class="w-4 h-4 text-[#10B981]" />
                     <span>Importer Excel</span>
                 </a>
-                <a href="{{ route('clients.create') }}" class="sp-btn-primary">
+                <button type="button" @click="$dispatch('open-drawer', 'client-create')" class="sp-btn-primary">
                     <x-icon name="plus-circle" class="w-4 h-4" />
                     <span>Nouveau client</span>
-                </a>
+                </button>
             @endcan
         </x-module-header>
     </x-slot>
@@ -94,4 +94,45 @@
             <div class="mt-4">{{ $clients->links() }}</div>
         </div>
     </div>
+
+    @can('clients.create')
+        <x-side-drawer
+            name="client-create"
+            title="Ajouter un client"
+            subtitle="Enregistrez les coordonnées d'un nouveau client"
+            icon="users"
+            iconColor="#06B6D4"
+            maxWidth="w-full md:w-[70vw] lg:w-[44vw] lg:min-w-[540px]"
+            :initiallyOpen="$errors->any() && old('_drawer') === 'client_create'"
+        >
+            <form method="POST" action="{{ route('clients.store') }}"
+                  x-data="{ submitting: false }"
+                  @submit="if (submitting) { $event.preventDefault(); return; } submitting = true;"
+                  class="flex-1 flex flex-col min-h-0">
+                @csrf
+                <input type="hidden" name="_drawer" value="client_create" />
+
+                <div class="flex-1 overflow-y-auto px-5 sm:px-6 py-4 space-y-4 bg-white">
+                    @include('clients._form', ['inDrawer' => true])
+                </div>
+
+                <div class="shrink-0 px-5 sm:px-6 py-3.5 border-t border-slate-200 bg-white grid grid-cols-2 gap-3">
+                    <button type="button" @click="$dispatch('close-drawer', 'client-create')"
+                            class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-bold transition">
+                        <x-icon name="x" class="w-4 h-4" />
+                        <span>Annuler</span>
+                    </button>
+                    <button type="submit" :disabled="submitting"
+                            class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-sm font-extrabold shadow-sm transition disabled:opacity-60">
+                        <svg x-show="submitting" x-cloak class="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                        </svg>
+                        <span x-show="!submitting" class="inline-flex"><x-icon name="save" class="w-4 h-4" /></span>
+                        <span x-text="submitting ? 'Enregistrement...' : 'Enregistrer le client'"></span>
+                    </button>
+                </div>
+            </form>
+        </x-side-drawer>
+    @endcan
 </x-app-layout>

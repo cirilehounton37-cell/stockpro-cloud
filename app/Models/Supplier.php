@@ -11,7 +11,7 @@ class Supplier extends Model
 {
     use HasFactory, BelongsToCompany;
 
-    protected $fillable = ['company_id', 'name', 'company_name', 'phone', 'email', 'address'];
+    protected $fillable = ['company_id', 'name', 'company_name', 'phone', 'email', 'address', 'city', 'notes'];
 
     public function purchases(): HasMany
     {

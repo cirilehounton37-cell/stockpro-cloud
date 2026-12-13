@@ -52,11 +52,17 @@ class SupplierController extends Controller
             'phone'        => ['nullable', 'string', 'max:30'],
             'email'        => ['nullable', 'email', 'max:255'],
             'address'      => ['nullable', 'string', 'max:255'],
+            'city'         => ['nullable', 'string', 'max:100'],
+            'notes'        => ['nullable', 'string', 'max:1000'],
         ]);
 
         $supplier = Supplier::create($data);
 
         AuditService::log('supplier.created', "Création du fournisseur {$supplier->name}", $supplier);
+
+        if ($request->input('_drawer') === 'supplier_create') {
+            return redirect()->route('suppliers.index')->with('success', "Fournisseur {$supplier->name} créé avec succès.");
+        }
 
         return redirect()->route('suppliers.show', $supplier)->with('success', 'Fournisseur créé avec succès');
     }
@@ -108,6 +114,8 @@ class SupplierController extends Controller
             'phone'        => ['nullable', 'string', 'max:30'],
             'email'        => ['nullable', 'email', 'max:255'],
             'address'      => ['nullable', 'string', 'max:255'],
+            'city'         => ['nullable', 'string', 'max:100'],
+            'notes'        => ['nullable', 'string', 'max:1000'],
         ]);
 
         $supplier->update($data);

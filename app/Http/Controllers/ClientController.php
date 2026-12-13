@@ -63,11 +63,17 @@ class ClientController extends Controller
             'phone'   => ['nullable', 'string', 'max:30'],
             'email'   => ['nullable', 'email', 'max:255'],
             'address' => ['nullable', 'string', 'max:255'],
+            'city'    => ['nullable', 'string', 'max:100'],
+            'notes'   => ['nullable', 'string', 'max:1000'],
         ]);
 
         $client = Client::create($data);
 
         AuditService::log('client.created', "Création du client {$client->name}", $client);
+
+        if ($request->input('_drawer') === 'client_create') {
+            return redirect()->route('clients.index')->with('success', "Client {$client->name} créé avec succès.");
+        }
 
         return redirect()->route('clients.show', $client)->with('success', 'Client créé avec succès');
     }
@@ -139,6 +145,8 @@ class ClientController extends Controller
             'phone'   => ['nullable', 'string', 'max:30'],
             'email'   => ['nullable', 'email', 'max:255'],
             'address' => ['nullable', 'string', 'max:255'],
+            'city'    => ['nullable', 'string', 'max:100'],
+            'notes'   => ['nullable', 'string', 'max:1000'],
         ]);
 
         $client->update($data);

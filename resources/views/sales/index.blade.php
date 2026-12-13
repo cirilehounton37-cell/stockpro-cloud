@@ -19,14 +19,18 @@
                     <x-icon name="file-spreadsheet" class="w-4 h-4 text-[#10B981]" />
                     <span>Importer Excel</span>
                 </a>
-                <a href="{{ route('sales.create', ['scan' => 'camera']) }}" class="sp-btn-violet">
+                <button type="button"
+                        @click="$dispatch('open-drawer', 'sale-create'); $dispatch('open-sale-camera')"
+                        class="sp-btn-violet">
                     <x-icon name="scan-barcode" class="w-4 h-4" />
                     <span>Scanner</span>
-                </a>
-                <a href="{{ route('sales.create') }}" class="sp-btn-primary">
+                </button>
+                <button type="button"
+                        @click="$dispatch('open-drawer', 'sale-create')"
+                        class="sp-btn-primary">
                     <x-icon name="plus-circle" class="w-4 h-4" />
                     <span>Nouvelle vente</span>
-                </a>
+                </button>
             @endcan
         </x-module-header>
     </x-slot>
@@ -34,7 +38,25 @@
     <div class="py-6">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
             @if (session('success'))
-                <div class="mb-4 p-3 bg-green-100 text-green-800 rounded">{{ session('success') }}</div>
+                <div class="mb-4 p-3 bg-green-100 text-green-800 rounded flex flex-wrap items-center justify-between gap-2">
+                    <span>{{ session('success') }}</span>
+                    @if (session('created_sale_id'))
+                        <div class="flex flex-wrap items-center gap-2">
+                            <a href="{{ route('sales.invoice', session('created_sale_id')) }}" target="_blank"
+                               class="px-3 py-1 rounded bg-[#6366F1] text-white text-xs font-bold hover:opacity-90">
+                                Facture PDF A4
+                            </a>
+                            <a href="{{ route('sales.receipt', session('created_sale_id')) }}" target="_blank"
+                               class="px-3 py-1 rounded bg-[#14213D] text-white text-xs font-bold hover:opacity-90">
+                                Reçu A5
+                            </a>
+                            <a href="{{ route('sales.show', session('created_sale_id')) }}"
+                               class="px-3 py-1 rounded bg-white border border-green-300 text-green-900 text-xs font-bold hover:bg-green-50">
+                                Voir détails
+                            </a>
+                        </div>
+                    @endif
+                </div>
             @endif
             @if (session('error'))
                 <div class="mb-4 p-3 bg-red-100 text-red-800 rounded">{{ session('error') }}</div>
@@ -114,7 +136,43 @@
                                     @endif
                                 </td>
                                 <td class="px-4 py-3">{{ $methodLabel }}</td>
-                                <td class="px-4 py-3 text-right whitespace-nowrap">
+                                <td class="px-4 py-3 text-right whitespace-nowrap space-x-3">
+                                    @php
+                                        $invoicePayload = [
+                                            'id'              => $sale->id,
+                                            'invoice_number'  => $sale->invoice_number,
+                                            'date'            => $sale->created_at->format('d/m/Y H:i'),
+                                            'client_name'     => $sale->client ? $sale->client->name : 'Client comptant',
+                                            'seller'          => $sale->seller->name ?? '—',
+                                            'status'          => $sale->status,
+                                            'payment_method'  => $methodLabel,
+                                            'global_discount' => (int) ($sale->global_discount ?? 0),
+                                            'total_amount'    => (int) $sale->total_amount,
+                                            'amount_paid'     => (int) $sale->amount_paid,
+                                            'balance_due'     => (int) $sale->balance_due,
+                                            'invoice_url'     => route('sales.invoice', $sale),
+                                            'receipt_url'     => route('sales.receipt', $sale),
+                                            'show_url'        => route('sales.show', $sale),
+                                            'items'           => $sale->items->map(fn ($it) => [
+                                                'name'       => $it->product->designation ?? 'Produit supprimé',
+                                                'qty'        => (int) $it->quantity,
+                                                'unit_price' => (int) $it->unit_price,
+                                                'discount'   => (int) ($it->discount ?? 0),
+                                                'subtotal'   => (int) $it->subtotal,
+                                            ])->values()->all(),
+                                        ];
+                                    @endphp
+                                    <button type="button"
+                                            @click="$dispatch('open-sale-invoice', @js($invoicePayload))"
+                                            class="inline-flex items-center gap-1 text-[#6366F1] font-semibold hover:underline">
+                                        <x-icon name="receipt" class="w-4 h-4" />
+                                        <span>Facture</span>
+                                    </button>
+                                    <a href="{{ route('sales.invoice', $sale) }}" target="_blank"
+                                       class="inline-flex items-center gap-1 text-[#10B981] font-semibold hover:underline">
+                                        <x-icon name="download" class="w-3.5 h-3.5" />
+                                        <span>PDF</span>
+                                    </a>
                                     <a href="{{ route('sales.show', $sale) }}" class="inline-flex items-center gap-1 text-[#2563EB] font-semibold hover:underline">
                                         <x-icon name="eye" class="w-4 h-4" />
                                         <span>Voir</span>
@@ -133,4 +191,55 @@
             <div class="mt-4">{{ $sales->links() }}</div>
         </div>
     </div>
+
+    @can('sales.create')
+        @php
+            $openSaleDrawer = request()->query('open') === 'create'
+                || (($errors->any() || session('error')) && old('_drawer') === 'sale_create');
+        @endphp
+        <x-side-drawer
+            name="sale-create"
+            title="Nouvelle vente"
+            subtitle="Panier multi-produits, scanner et facturation instantanée"
+            icon="shopping-cart"
+            iconColor="#EC4899"
+            maxWidth="w-full md:w-[78vw] lg:w-[48vw] lg:min-w-[580px]"
+            :initiallyOpen="$openSaleDrawer"
+        >
+            <form method="POST" action="{{ route('sales.store') }}"
+                  x-data="saleForm({ inDrawer: true })"
+                  x-init="init()"
+                  x-on:open-sale-camera.window="setScanMode('camera')"
+                  x-on:drawer-closed.window="if ($event.detail === 'sale-create') stopCamera()"
+                  @submit="if (submitting) { $event.preventDefault(); return; } submitting = true;"
+                  class="flex-1 flex flex-col min-h-0">
+                @csrf
+                <input type="hidden" name="_drawer" value="sale_create" />
+                <input type="hidden" name="idempotency_key" value="{{ $idempotencyKey }}" />
+
+                <div class="flex-1 overflow-y-auto px-5 sm:px-6 py-4 space-y-4 bg-white">
+                    @include('sales._form-fields', ['inDrawer' => true])
+                </div>
+
+                <div class="shrink-0 px-5 sm:px-6 py-3.5 border-t border-slate-200 bg-white grid grid-cols-2 gap-3">
+                    <button type="button" @click="$dispatch('close-drawer', 'sale-create')"
+                            class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-bold transition">
+                        <x-icon name="x" class="w-4 h-4" />
+                        <span>Annuler</span>
+                    </button>
+                    <button type="submit" :disabled="rows.length === 0 || submitting"
+                            class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-sm font-extrabold shadow-sm transition disabled:opacity-50 disabled:cursor-not-allowed">
+                        <svg x-show="submitting" x-cloak class="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                        </svg>
+                        <span x-show="!submitting" class="inline-flex"><x-icon name="save" class="w-4 h-4" /></span>
+                        <span x-text="submitting ? 'Validation...' : 'Valider la vente'"></span>
+                    </button>
+                </div>
+            </form>
+        </x-side-drawer>
+    @endcan
+
+    @include('sales._invoice-drawer')
 </x-app-layout>

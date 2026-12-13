@@ -20,16 +20,20 @@ class Product extends Model
         'barcode',
         'barcode_type',
         'category_id',
+        'subcategory',
         'supplier_id',
+        'store_id',
         'photo_path',
         'purchase_price',
         'sale_price',
+        'promo_price',
         'stock_quantity',
         'stock_alert',
         'unit',
         'secondary_unit',
         'unit_conversion_rate',
         'warranty_months',
+        'purchase_date',
         'expiry_date',
         'secondary_unit_price',
     ];
@@ -37,6 +41,8 @@ class Product extends Model
     protected $casts = [
         'unit_conversion_rate' => 'integer',
         'warranty_months'      => 'integer',
+        'promo_price'          => 'integer',
+        'purchase_date'        => 'date',
         'expiry_date'          => 'date',
         'secondary_unit_price' => 'integer',
     ];
@@ -49,6 +55,11 @@ class Product extends Model
     public function supplier()
     {
         return $this->belongsTo(Supplier::class);
+    }
+
+    public function store()
+    {
+        return $this->belongsTo(Store::class);
     }
 
     public function saleItems()

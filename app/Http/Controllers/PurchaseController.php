@@ -42,12 +42,17 @@ class PurchaseController extends Controller
         }
 
         $purchases = $query->orderByDesc('created_at')->paginate(15)->appends($request->except('page'));
-        $suppliers = Supplier::orderBy('name')->get(['id', 'name']);
+        $shared = $this->purchaseFormSharedData();
 
-        return view('purchases.index', compact('purchases', 'suppliers'));
+        return view('purchases.index', array_merge(compact('purchases'), $shared));
     }
 
     public function create(): View
+    {
+        return view('purchases.create', $this->purchaseFormSharedData());
+    }
+
+    private function purchaseFormSharedData(): array
     {
         $products = Product::orderBy('designation')
             ->get()
@@ -73,7 +78,7 @@ class PurchaseController extends Controller
             ->orderBy('sort_order')
             ->get();
 
-        return view('purchases.create', compact('products', 'suppliers', 'paymentMethods'));
+        return compact('products', 'suppliers', 'paymentMethods');
     }
 
     public function store(Request $request): RedirectResponse
@@ -86,6 +91,9 @@ class PurchaseController extends Controller
 
         $data = $request->validate([
             'supplier_id'           => ['required', Rule::exists('suppliers', 'id')->where('company_id', $companyId)],
+            'purchase_date'         => ['nullable', 'date'],
+            'invoice_number'        => ['nullable', 'string', 'max:100'],
+            'discount'              => ['nullable', 'integer', 'min:0'],
             'items'                 => ['required', 'array', 'min:1'],
             'items.*.product_id'    => ['required', Rule::exists('products', 'id')->where('company_id', $companyId)],
             'items.*.quantity'      => ['required', 'integer', 'min:1'],
@@ -95,6 +103,7 @@ class PurchaseController extends Controller
             'due_date'              => ['nullable', 'date'],
             'transaction_reference' => ['nullable', 'string', 'max:100'],
             'order_only'            => ['nullable', 'boolean'],
+            'notes'                 => ['nullable', 'string', 'max:1000'],
         ]);
 
         $data['order_only'] = $request->boolean('order_only');
@@ -107,7 +116,13 @@ class PurchaseController extends Controller
 
         $msg = $purchase->status === 'ordered'
             ? "Bon de commande {$purchase->reference} enregistré."
-            : 'Achat enregistré, stock mis à jour';
+            : "Achat {$purchase->reference} enregistré, stock mis à jour.";
+
+        if ($request->input('_drawer') === 'purchase_create') {
+            return redirect()->route('purchases.index')
+                ->with('success', $msg)
+                ->with('created_purchase_id', $purchase->id);
+        }
 
         return redirect()->route('purchases.show', $purchase)->with('success', $msg);
     }
