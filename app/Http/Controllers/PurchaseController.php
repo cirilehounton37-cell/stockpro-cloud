@@ -7,9 +7,11 @@ use App\Models\PaymentMethod;
 use App\Models\Product;
 use App\Models\Purchase;
 use App\Models\Supplier;
+use App\Models\SupplierReturn;
 use App\Services\AuditService;
 use App\Services\DocumentService;
 use App\Services\PurchaseService;
+use App\Services\ReturnService;
 use App\Support\TenantContext;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
@@ -112,7 +114,7 @@ class PurchaseController extends Controller
 
     public function show(Purchase $purchase): View
     {
-        $purchase->load(['items.product', 'supplier', 'buyer', 'payments']);
+        $purchase->load(['items.product', 'supplier', 'buyer', 'payments', 'returns.items.product', 'returns.user']);
         $paymentMethods = PaymentMethod::where('is_active', true)
             ->where('code', '!=', 'credit')
             ->orderBy('sort_order')
@@ -221,5 +223,51 @@ class PurchaseController extends Controller
         }
 
         return redirect()->route('purchases.show', $purchase)->with('success', 'Paiement enregistré');
+    }
+
+    public function storeReturn(Request $request, Purchase $purchase, ReturnService $returns): RedirectResponse
+    {
+        $data = $request->validate([
+            'items'   => ['required', 'array'],
+            'items.*' => ['nullable', 'integer', 'min:0'],
+            'reason'  => ['required', 'string', 'max:255'],
+        ]);
+
+        try {
+            $ret = $returns->createSupplierReturn($purchase, $data, Auth::user());
+        } catch (\Exception $e) {
+            return back()->withInput()->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('purchases.show', $purchase)->with('success', "Retour fournisseur {$ret->reference} enregistré.");
+    }
+
+    public function returnPdf(SupplierReturn $supplierReturn, DocumentService $docs)
+    {
+        $supplierReturn->load(['purchase', 'supplier', 'items.product', 'user']);
+        $company = $docs->companyHeader();
+
+        return Pdf::loadView('documents.return-note', [
+            'company'    => $company,
+            'docTitle'   => 'BON DE RETOUR FOURNISSEUR — ' . $supplierReturn->reference,
+            'reference'  => $supplierReturn->reference,
+            'originRef'  => $supplierReturn->purchase->reference ?? '—',
+            'partyLabel' => 'Fournisseur',
+            'partyName'  => $supplierReturn->supplier->name ?? '—',
+            'userName'   => $supplierReturn->user->name ?? '—',
+            'date'       => $supplierReturn->created_at->format('d/m/Y H:i'),
+            'reason'     => $supplierReturn->reason,
+            'items'      => $supplierReturn->items->map(fn ($i) => [
+                'name' => $i->product->designation ?? '—',
+                'qty'  => $i->quantity,
+                'unit' => $i->unit_cost,
+                'sub'  => $i->subtotal,
+            ]),
+            'total'      => $supplierReturn->total_amount,
+            'credit'     => $supplierReturn->credit_applied_amount,
+            'refund'     => $supplierReturn->refund_amount,
+        ])
+            ->setPaper('a4')
+            ->stream("retour-fournisseur-{$supplierReturn->reference}.pdf");
     }
 }

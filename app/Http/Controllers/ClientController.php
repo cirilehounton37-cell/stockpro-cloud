@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\CashSession;
 use App\Models\Client;
 use App\Models\CustomerDebt;
 use App\Models\Payment;
@@ -217,9 +218,12 @@ class ClientController extends Controller
                     $sale->balance_due = (int) $sale->balance_due - $apply;
                     $sale->save();
 
+                    $openSessionId = CashSession::where('status', 'open')->latest('opened_at')->value('id');
+
                     $recSeq++;
                     Payment::create([
                         'user_id'               => Auth::id(),
+                        'cash_session_id'       => $openSessionId,
                         'payable_id'            => $sale->id,
                         'payable_type'          => Sale::class,
                         'method'                => $data['method'],
@@ -243,9 +247,12 @@ class ClientController extends Controller
                     $debt->status = $debt->balance_due === 0 ? 'paid' : 'partial';
                     $debt->save();
 
+                    $openSessionId = CashSession::where('status', 'open')->latest('opened_at')->value('id');
+
                     $recSeq++;
                     Payment::create([
                         'user_id'               => Auth::id(),
+                        'cash_session_id'       => $openSessionId,
                         'payable_id'            => $debt->id,
                         'payable_type'          => CustomerDebt::class,
                         'method'                => $data['method'],

@@ -6,10 +6,13 @@ use App\Http\Requests\SaleRequest;
 use App\Models\Client;
 use App\Models\PaymentMethod;
 use App\Models\Product;
+use App\Models\Promotion;
 use App\Models\Sale;
+use App\Models\SaleReturn;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\DocumentService;
+use App\Services\ReturnService;
 use App\Services\SaleService;
 use App\Support\TenantContext;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -53,6 +56,7 @@ class SaleController extends Controller
             ->get()
             ->map(fn ($p) => [
                 'id'                   => $p->id,
+                'category_id'          => $p->category_id,
                 'designation'          => $p->designation,
                 'reference'            => $p->reference,
                 'barcode'              => $p->barcode,
@@ -61,7 +65,16 @@ class SaleController extends Controller
                 'unit'                 => $p->unit,
                 'secondary_unit'       => $p->secondary_unit,
                 'unit_conversion_rate' => max(1, (int) ($p->unit_conversion_rate ?? 1)),
+                'secondary_unit_price' => $p->secondary_unit_price ? (int) $p->secondary_unit_price : null,
             ])
+            ->values()
+            ->all();
+
+        $today = now()->toDateString();
+        $promotions = Promotion::where('is_active', true)
+            ->whereDate('starts_at', '<=', $today)
+            ->whereDate('ends_at', '>=', $today)
+            ->get(['id', 'name', 'product_id', 'category_id', 'discount_type', 'discount_value', 'min_quantity'])
             ->values()
             ->all();
 
@@ -78,7 +91,7 @@ class SaleController extends Controller
         $paymentMethods = PaymentMethod::where('is_active', true)->orderBy('sort_order')->get();
         $idempotencyKey = (string) Str::uuid();
 
-        return view('sales.create', compact('products', 'clients', 'paymentMethods', 'idempotencyKey'));
+        return view('sales.create', compact('products', 'clients', 'paymentMethods', 'idempotencyKey', 'promotions'));
     }
 
     public function store(SaleRequest $request): RedirectResponse
@@ -108,10 +121,11 @@ class SaleController extends Controller
 
     public function show(Sale $sale): View
     {
-        $sale->load(['items.product', 'payments', 'client', 'seller']);
+        $sale->load(['items.product', 'payments', 'client', 'seller', 'returns.items.product', 'returns.user']);
+        $paymentMethods = PaymentMethod::where('is_active', true)->where('code', '!=', 'credit')->orderBy('sort_order')->get();
         $methodLabels = PaymentMethod::pluck('name', 'code')->all();
 
-        return view('sales.show', compact('sale', 'methodLabels'));
+        return view('sales.show', compact('sale', 'paymentMethods', 'methodLabels'));
     }
 
     public function receipt(Sale $sale, DocumentService $docs)
@@ -156,6 +170,55 @@ class SaleController extends Controller
         }
 
         return redirect()->route('sales.show', $sale)->with('success', 'Vente annulée');
+    }
+
+    public function storeReturn(Request $request, Sale $sale, ReturnService $returns): RedirectResponse
+    {
+        $data = $request->validate([
+            'items'         => ['required', 'array'],
+            'items.*'       => ['nullable', 'integer', 'min:0'],
+            'refund_method' => ['required', 'string', 'max:50'],
+            'restock_items' => ['nullable', 'boolean'],
+            'reason'        => ['required', 'string', 'max:255'],
+        ]);
+        $data['restock_items'] = $request->boolean('restock_items', true);
+
+        try {
+            $ret = $returns->createSaleReturn($sale, $data, Auth::user());
+        } catch (\Exception $e) {
+            return back()->withInput()->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('sales.show', $sale)->with('success', "Retour client {$ret->reference} enregistré.");
+    }
+
+    public function returnPdf(SaleReturn $saleReturn, DocumentService $docs)
+    {
+        $saleReturn->load(['sale.client', 'items.product', 'user']);
+        $company = $docs->companyHeader();
+
+        return Pdf::loadView('documents.return-note', [
+            'company'    => $company,
+            'docTitle'   => 'BON DE RETOUR CLIENT / AVOIR — ' . $saleReturn->reference,
+            'reference'  => $saleReturn->reference,
+            'originRef'  => $saleReturn->sale->invoice_number ?? '—',
+            'partyLabel' => 'Client',
+            'partyName'  => $saleReturn->sale->client->name ?? 'Client comptant',
+            'userName'   => $saleReturn->user->name ?? '—',
+            'date'       => $saleReturn->created_at->format('d/m/Y H:i'),
+            'reason'     => $saleReturn->reason,
+            'items'      => $saleReturn->items->map(fn ($i) => [
+                'name' => $i->product->designation ?? '—',
+                'qty'  => $i->quantity,
+                'unit' => $i->unit_price,
+                'sub'  => $i->subtotal,
+            ]),
+            'total'      => $saleReturn->total_returned,
+            'credit'     => $saleReturn->credit_applied_amount,
+            'refund'     => $saleReturn->refund_amount,
+        ])
+            ->setPaper('a4')
+            ->stream("avoir-{$saleReturn->reference}.pdf");
     }
 
     private function setting(string $key, string $field, string $default = ''): string

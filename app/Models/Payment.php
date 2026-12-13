@@ -15,6 +15,7 @@ class Payment extends Model
     protected $fillable = [
         'company_id',
         'user_id',
+        'cash_session_id',
         'payable_id',
         'payable_type',
         'method',
@@ -32,6 +33,11 @@ class Payment extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function cashSession(): BelongsTo
+    {
+        return $this->belongsTo(CashSession::class);
     }
 
     public function payable(): MorphTo

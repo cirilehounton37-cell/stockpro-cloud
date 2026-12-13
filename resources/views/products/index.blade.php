@@ -134,10 +134,37 @@
                 </div>
             </form>
 
-            <div class="bg-white shadow-sm sm:rounded-lg overflow-x-auto">
+            <div x-data="{ selectedIds: [] }" class="space-y-2">
+                <div x-show="selectedIds.length > 0" x-cloak
+                     class="bg-[#101d35] text-white rounded-lg px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+                    <span><strong x-text="selectedIds.length"></strong> produit(s) sélectionné(s) pour impression d'étiquettes</span>
+                    <form method="GET" action="{{ route('products.labels.batch') }}" target="_blank" class="flex flex-wrap items-center gap-2">
+                        <input type="hidden" name="product_ids" :value="selectedIds.join(',')">
+                        <select name="count" class="rounded bg-[#172b49] border-white/20 text-white text-xs py-1">
+                            <option value="1">1 étiquette / produit</option>
+                            <option value="3" selected>3 étiquettes / produit</option>
+                            <option value="6">6 étiquettes / produit</option>
+                            <option value="12">12 étiquettes / produit</option>
+                        </select>
+                        <select name="format" class="rounded bg-[#172b49] border-white/20 text-white text-xs py-1">
+                            <option value="a4">Planche A4</option>
+                            <option value="thermal">Thermique 58mm</option>
+                        </select>
+                        <button type="submit" class="px-3 py-1.5 rounded bg-[#18bd8b] hover:bg-[#42dfad] text-[#101d35] font-bold uppercase">
+                            Imprimer le lot PDF
+                        </button>
+                    </form>
+                </div>
+
+                <div class="bg-white shadow-sm sm:rounded-lg overflow-x-auto">
                 <table class="min-w-full text-sm">
                     <thead class="bg-gray-50 text-left text-gray-600">
                         <tr>
+                            <th class="px-3 py-3 w-8">
+                                <input type="checkbox"
+                                       @change="selectedIds = $event.target.checked ? @js($products->pluck('id')->values()) : []"
+                                       class="rounded border-gray-300 text-[#18bd8b] focus:ring-[#18bd8b]" title="Tout sélectionner">
+                            </th>
                             <th class="px-4 py-3">Produit</th>
                             <th class="px-4 py-3">Réf. / Code-barres</th>
                             <th class="px-4 py-3">Catégorie</th>
@@ -152,6 +179,10 @@
                     <tbody class="divide-y">
                         @forelse ($products as $product)
                             <tr class="hover:bg-gray-50">
+                                <td class="px-3 py-3">
+                                    <input type="checkbox" :value="{{ $product->id }}" x-model="selectedIds"
+                                           class="rounded border-gray-300 text-[#18bd8b] focus:ring-[#18bd8b]">
+                                </td>
                                 <td class="px-4 py-3">
                                     <div class="flex items-center gap-3">
                                         @if ($product->photo_path)
@@ -200,11 +231,12 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="9" class="px-4 py-8 text-center text-gray-500">Aucun produit trouvé.</td>
+                                <td colspan="10" class="px-4 py-8 text-center text-gray-500">Aucun produit trouvé.</td>
                             </tr>
                         @endforelse
                     </tbody>
                 </table>
+                </div>
             </div>
 
             <div>{{ $products->links() }}</div>
@@ -249,19 +281,20 @@
                     }
                     webcam = webcam || window.StockProScanner.createWebcamScanner();
                     try {
-                        this.cameras = await webcam.listCameras();
-                        if (this.cameras.length === 0) {
-                            this.cameraError = 'Aucune caméra détectée sur cet appareil.';
-                            return;
-                        }
-                        if (!this.selectedCameraId) {
-                            const back = this.cameras.find(c => /back|rear|environment/i.test(c.label));
-                            this.selectedCameraId = (back || this.cameras[0]).deviceId;
-                        }
-                        await webcam.start(this.$refs.indexVideoEl, this.selectedCameraId, (code) => {
-                            this.stopCamera();
-                            this.handleCode(code);
-                        });
+                        await webcam.startSmart(
+                            this.$refs.indexVideoEl,
+                            this.selectedCameraId,
+                            (code) => {
+                                this.stopCamera();
+                                this.handleCode(code);
+                            },
+                            (cams, chosenId) => {
+                                this.cameras = cams;
+                                if (chosenId && !this.selectedCameraId) {
+                                    this.selectedCameraId = chosenId;
+                                }
+                            }
+                        );
                     } catch (err) {
                         this.cameraError = webcam.friendlyError(err);
                     }

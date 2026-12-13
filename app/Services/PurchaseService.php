@@ -140,30 +140,32 @@ class PurchaseService
 
             $items = $purchase->items()->get();
 
-            // Vérifier que le stock permet de retirer la marchandise reçue
-            foreach ($items as $item) {
-                $product = Product::withTrashed()->lockForUpdate()->findOrFail($item->product_id);
+            if ($purchase->status === 'received') {
+                // Vérifier que le stock permet de retirer la marchandise reçue
+                foreach ($items as $item) {
+                    $product = Product::withTrashed()->lockForUpdate()->findOrFail($item->product_id);
 
-                if ($product->stock_quantity < $item->quantity) {
-                    throw new \Exception(
-                        "Impossible d'annuler : le stock de {$product->designation} ({$product->stock_quantity}) est inférieur "
-                        . "à la quantité reçue ({$item->quantity}). Une partie a déjà été vendue."
+                    if ($product->stock_quantity < $item->quantity) {
+                        throw new \Exception(
+                            "Impossible d'annuler : le stock de {$product->designation} ({$product->stock_quantity}) est inférieur "
+                            . "à la quantité reçue ({$item->quantity}). Une partie a déjà été vendue."
+                        );
+                    }
+                }
+
+                $stockService = app(StockService::class);
+
+                foreach ($items as $item) {
+                    $stockService->decrease(
+                        $item->product_id,
+                        $item->quantity,
+                        'OUT',
+                        'Annulation ' . $purchase->reference,
+                        'purchase',
+                        $purchase->id,
+                        $user->id
                     );
                 }
-            }
-
-            $stockService = app(StockService::class);
-
-            foreach ($items as $item) {
-                $stockService->decrease(
-                    $item->product_id,
-                    $item->quantity,
-                    'OUT',
-                    'Annulation ' . $purchase->reference,
-                    'purchase',
-                    $purchase->id,
-                    $user->id
-                );
             }
 
             $purchase->status = 'cancelled';

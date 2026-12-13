@@ -71,18 +71,71 @@ class BarcodeController extends Controller
     }
 
     /**
-     * Génère un PDF d'étiquettes code-barres (1 ou plusieurs étiquettes).
+     * Génère un PDF d'étiquettes code-barres (format A4 ou rouleau thermique 58mm).
      */
     public function labels(Request $request, Product $product)
     {
         $count = max(1, min(60, (int) $request->query('count', 12)));
+        $format = $request->query('format') === 'thermal' ? 'thermal' : 'a4';
         $code = trim((string) ($product->barcode ?: $product->reference ?: ('PRD-' . $product->id)));
         $type = $product->barcode_type ?: $this->barcodeService->validateAndDetect($code)['type'];
 
-        $barcodeDataUri = $this->barcodeService->renderSvgDataUri($code, $type, 2, 46);
+        $labels = array_fill(0, $count, [
+            'product' => $product,
+            'code'    => $code,
+            'type'    => $type,
+            'uri'     => $this->barcodeService->renderSvgDataUri($code, $type, 2, 46),
+        ]);
 
-        return Pdf::loadView('documents.product-labels', compact('product', 'count', 'code', 'type', 'barcodeDataUri'))
-            ->setPaper('a4')
+        return Pdf::loadView('documents.product-labels', [
+            'title'  => $product->designation,
+            'labels' => $labels,
+            'format' => $format,
+        ])
+            ->setPaper($format === 'thermal' ? [0, 0, 164.4, 226.8] : 'a4')
             ->stream('etiquettes-' . ($product->reference ?: $product->id) . '.pdf');
+    }
+
+    /**
+     * Impression en lot d'étiquettes pour plusieurs produits sélectionnés.
+     */
+    public function batchLabels(Request $request)
+    {
+        $rawIds = $request->input('product_ids', []);
+        if (is_string($rawIds)) {
+            $rawIds = array_filter(explode(',', $rawIds));
+        }
+
+        $ids = collect($rawIds)->map(fn ($id) => (int) $id)->filter()->unique()->values();
+        abort_if($ids->isEmpty(), 422, 'Sélectionnez au moins un produit pour imprimer des étiquettes.');
+
+        $perProduct = max(1, min(20, (int) $request->input('count', 3)));
+        $format = $request->input('format') === 'thermal' ? 'thermal' : 'a4';
+
+        $products = Product::whereIn('id', $ids)->orderBy('designation')->get();
+        abort_if($products->isEmpty(), 404, 'Aucun produit valide trouvé.');
+
+        $labels = [];
+        foreach ($products as $product) {
+            $code = trim((string) ($product->barcode ?: $product->reference ?: ('PRD-' . $product->id)));
+            $type = $product->barcode_type ?: $this->barcodeService->validateAndDetect($code)['type'];
+            $uri = $this->barcodeService->renderSvgDataUri($code, $type, 2, 46);
+            for ($i = 0; $i < $perProduct; $i++) {
+                $labels[] = [
+                    'product' => $product,
+                    'code'    => $code,
+                    'type'    => $type,
+                    'uri'     => $uri,
+                ];
+            }
+        }
+
+        return Pdf::loadView('documents.product-labels', [
+            'title'  => 'Lot de ' . $products->count() . ' produit(s)',
+            'labels' => $labels,
+            'format' => $format,
+        ])
+            ->setPaper($format === 'thermal' ? [0, 0, 164.4, 226.8] : 'a4')
+            ->stream('etiquettes-lot-' . now()->format('Ymd-His') . '.pdf');
     }
 }

@@ -3,6 +3,9 @@
 namespace App\Services;
 
 use App\Models\Product;
+use chillerlan\QRCode\Output\QRMarkupSVG;
+use chillerlan\QRCode\QRCode;
+use chillerlan\QRCode\QROptions;
 use Picqer\Barcode\BarcodeGeneratorSVG;
 
 class BarcodeService
@@ -98,8 +101,20 @@ class BarcodeService
      */
     public function renderSvgDataUri(string $code, ?string $type = null, int $widthFactor = 2, int $height = 48): string
     {
-        $generator = new BarcodeGeneratorSVG();
         $resolved = strtoupper((string) ($type ?: 'CODE128'));
+
+        if ($resolved === 'QR') {
+            $options = new QROptions([
+                'outputInterface' => QRMarkupSVG::class,
+                'outputBase64'    => true,
+                'addQuietzone'    => true,
+                'drawLightModules'=> false,
+            ]);
+
+            return (new QRCode($options))->render($code);
+        }
+
+        $generator = new BarcodeGeneratorSVG();
 
         $picqerType = match ($resolved) {
             'EAN13'  => $generator::TYPE_EAN_13,

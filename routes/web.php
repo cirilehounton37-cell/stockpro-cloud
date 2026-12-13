@@ -2,21 +2,30 @@
 
 use App\Http\Controllers\AuditController;
 use App\Http\Controllers\BarcodeController;
+use App\Http\Controllers\CashSessionController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\ClientController;
+use App\Http\Controllers\CustomerOrderController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DebtController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\ImportController;
+use App\Http\Controllers\InventorySessionController;
+use App\Http\Controllers\NotificationAndSearchController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\PromotionController;
 use App\Http\Controllers\PurchaseController;
+use App\Http\Controllers\QuoteController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RolePermissionController;
 use App\Http\Controllers\SaleController;
 use App\Http\Controllers\SettingController;
+use App\Http\Controllers\StockLossController;
 use App\Http\Controllers\StockMovementController;
+use App\Http\Controllers\StoreController;
 use App\Http\Controllers\SupplierController;
+use App\Http\Controllers\TrackingController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\SuperAdmin\AuditController as SuperAdminAuditController;
 use App\Http\Controllers\SuperAdmin\CompanyController as SuperAdminCompanyController;
@@ -58,6 +67,8 @@ Route::middleware(['auth', 'tenant'])->group(function () {
         ->middleware('permission:products.view')->name('products.index');
     Route::get('products/export-excel', [ProductController::class, 'exportExcel'])
         ->middleware('permission:products.view')->name('products.export-excel');
+    Route::get('products/labels/batch', [BarcodeController::class, 'batchLabels'])
+        ->middleware('permission:products.view')->name('products.labels.batch');
     Route::get('products/{product}/labels', [BarcodeController::class, 'labels'])
         ->whereNumber('product')
         ->middleware('permission:products.view')->name('products.labels');
@@ -91,6 +102,10 @@ Route::middleware(['auth', 'tenant'])->group(function () {
 
     Route::post('sales/{sale}/cancel', [SaleController::class, 'cancel'])
         ->middleware('permission:sales.cancel')->name('sales.cancel');
+    Route::post('sales/{sale}/returns', [SaleController::class, 'storeReturn'])
+        ->middleware('permission:sales.cancel|sales.create')->name('sales.returns.store');
+    Route::get('sales/returns/{saleReturn}/pdf', [SaleController::class, 'returnPdf'])
+        ->middleware('permission:sales.view')->name('sales.returns.pdf');
 
     // ---- Clients ----
     Route::middleware('permission:clients.create')->group(function () {
@@ -130,6 +145,8 @@ Route::middleware(['auth', 'tenant'])->group(function () {
         Route::post('purchases/{purchase}/receive', [PurchaseController::class, 'receive'])->name('purchases.receive');
         Route::post('purchases/{purchase}/cancel', [PurchaseController::class, 'cancel'])->name('purchases.cancel');
         Route::post('purchases/{purchase}/pay', [PurchaseController::class, 'pay'])->name('purchases.pay');
+        Route::post('purchases/{purchase}/returns', [PurchaseController::class, 'storeReturn'])->name('purchases.returns.store');
+        Route::get('purchases/returns/{supplierReturn}/pdf', [PurchaseController::class, 'returnPdf'])->name('purchases.returns.pdf');
     });
 
     // ---- Stock ----
@@ -142,6 +159,60 @@ Route::middleware(['auth', 'tenant'])->group(function () {
     Route::middleware('permission:stock.adjust')->group(function () {
         Route::get('stock/adjust', [StockMovementController::class, 'adjustForm'])->name('stock.adjust');
         Route::post('stock/adjust', [StockMovementController::class, 'adjustStore'])->name('stock.adjust.store');
+
+        Route::get('inventory', [InventorySessionController::class, 'index'])->name('inventory.index');
+        Route::post('inventory', [InventorySessionController::class, 'store'])->name('inventory.store');
+        Route::get('inventory/{inventorySession}', [InventorySessionController::class, 'show'])->name('inventory.show');
+        Route::post('inventory/{inventorySession}/counts', [InventorySessionController::class, 'updateCounts'])->name('inventory.counts');
+        Route::post('inventory/{inventorySession}/finalize', [InventorySessionController::class, 'finalize'])->name('inventory.finalize');
+        Route::get('inventory/{inventorySession}/pdf', [InventorySessionController::class, 'pdf'])->name('inventory.pdf');
+
+        Route::get('losses', [StockLossController::class, 'index'])->name('losses.index');
+        Route::post('losses', [StockLossController::class, 'store'])->name('losses.store');
+    });
+
+    // ---- Caisse (Ouverture / Fermeture / Écarts) ----
+    Route::middleware('permission:sales.create|sales.view')->group(function () {
+        Route::get('cash', [CashSessionController::class, 'index'])->name('cash.index');
+        Route::post('cash/open', [CashSessionController::class, 'open'])->name('cash.open');
+        Route::get('cash/{cashSession}', [CashSessionController::class, 'show'])->name('cash.show');
+        Route::post('cash/{cashSession}/close', [CashSessionController::class, 'close'])->name('cash.close');
+        Route::get('cash/{cashSession}/pdf', [CashSessionController::class, 'reportPdf'])->name('cash.pdf');
+
+        Route::get('quotes', [QuoteController::class, 'index'])->name('quotes.index');
+        Route::get('quotes/create', [QuoteController::class, 'create'])->name('quotes.create');
+        Route::post('quotes', [QuoteController::class, 'store'])->name('quotes.store');
+        Route::get('quotes/{quote}', [QuoteController::class, 'show'])->name('quotes.show');
+        Route::get('quotes/{quote}/pdf', [QuoteController::class, 'pdf'])->name('quotes.pdf');
+        Route::post('quotes/{quote}/convert', [QuoteController::class, 'convertToSale'])->name('quotes.convert');
+
+        Route::get('orders', [CustomerOrderController::class, 'index'])->name('orders.index');
+        Route::get('orders/create', [CustomerOrderController::class, 'create'])->name('orders.create');
+        Route::post('orders', [CustomerOrderController::class, 'store'])->name('orders.store');
+        Route::get('orders/{order}', [CustomerOrderController::class, 'show'])->name('orders.show');
+        Route::post('orders/{order}/deliver', [CustomerOrderController::class, 'deliver'])->name('orders.deliver');
+    });
+
+    // ---- Multi-magasins & Transferts ----
+    Route::middleware('permission:stock.adjust')->group(function () {
+        Route::get('stores', [StoreController::class, 'index'])->name('stores.index');
+        Route::post('stores', [StoreController::class, 'store'])->name('stores.store');
+        Route::post('stores/transfer', [StoreController::class, 'transfer'])->name('stores.transfer');
+        Route::get('stores/transfers/{stockTransfer}/pdf', [StoreController::class, 'transferPdf'])->name('stores.transfers.pdf');
+    });
+
+    // ---- N° Série / IMEI, Garanties, Péremptions & Promotions ----
+    Route::middleware('permission:products.view|products.manage')->group(function () {
+        Route::get('tracking/serials', [TrackingController::class, 'serials'])->name('tracking.serials');
+        Route::post('tracking/serials', [TrackingController::class, 'storeSerial'])->name('tracking.serials.store');
+        Route::post('tracking/serials/{serial}/status', [TrackingController::class, 'updateSerialStatus'])->name('tracking.serials.status');
+
+        Route::get('tracking/batches', [TrackingController::class, 'batches'])->name('tracking.batches');
+        Route::post('tracking/batches', [TrackingController::class, 'storeBatch'])->name('tracking.batches.store');
+
+        Route::get('promotions', [PromotionController::class, 'index'])->name('promotions.index');
+        Route::post('promotions', [PromotionController::class, 'store'])->name('promotions.store');
+        Route::post('promotions/{promotion}/toggle', [PromotionController::class, 'toggle'])->name('promotions.toggle');
     });
 
     // ---- Dépenses ----
@@ -184,6 +255,10 @@ Route::middleware(['auth', 'tenant'])->group(function () {
         Route::get('reports/export-excel', [ReportController::class, 'exportExcel'])->name('reports.export-excel');
     });
 
+    // ---- Recherche globale & Notifications ----
+    Route::get('api/search', [NotificationAndSearchController::class, 'search'])->name('api.search');
+    Route::get('api/notifications', [NotificationAndSearchController::class, 'notifications'])->name('api.notifications');
+
     // ---- Journal d'activité de l'entreprise ----
     Route::get('audit', [AuditController::class, 'index'])
         ->middleware('permission:audit.view')->name('audit.index');
@@ -205,6 +280,7 @@ Route::middleware(['auth', 'tenant', 'role:admin'])->prefix('admin')->name('admi
     Route::resource('users', UserController::class)->except(['show']);
 
     Route::get('roles', [RolePermissionController::class, 'index'])->name('roles.index');
+    Route::post('roles', [RolePermissionController::class, 'store'])->name('roles.store');
     Route::put('roles', [RolePermissionController::class, 'update'])->name('roles.update');
 });
 

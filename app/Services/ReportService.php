@@ -2,11 +2,14 @@
 
 namespace App\Services;
 
+use App\Models\CashSession;
 use App\Models\CustomerDebt;
 use App\Models\Expense;
+use App\Models\PaymentMethod;
 use App\Models\Product;
 use App\Models\Purchase;
 use App\Models\Sale;
+use App\Models\StockLoss;
 use App\Models\StockMovement;
 use App\Support\TenantContext;
 use Illuminate\Support\Carbon;
@@ -18,14 +21,21 @@ use Illuminate\Support\Facades\DB;
 class ReportService
 {
     public const TYPES = [
-        'sales'        => 'Rapport des ventes',
-        'purchases'    => 'Rapport des achats',
-        'profits'      => 'Rapport des bénéfices',
-        'expenses'     => 'Rapport des dépenses',
-        'debts'        => 'Rapport des dettes et crédits',
-        'stock'        => 'Rapport des stocks',
-        'top_products' => 'Produits les plus vendus',
-        'movements'    => 'Mouvements de stock',
+        'sales'         => 'Rapport des ventes',
+        'purchases'     => 'Rapport des achats',
+        'profits'       => 'Rapport des bénéfices',
+        'expenses'      => 'Rapport des dépenses',
+        'debts'         => 'Rapport des dettes et crédits',
+        'stock'         => 'Rapport des stocks',
+        'top_products'  => 'Produits les plus vendus',
+        'movements'     => 'Mouvements de stock',
+        'margins'       => 'Analyse des marges',
+        'profitable'    => 'Produits les plus rentables',
+        'reorder'       => 'Prévisions de réapprovisionnement',
+        'by_payment'    => 'Ventes par mode de paiement',
+        'by_seller'     => 'Performance par vendeur',
+        'losses'        => 'Pertes & casses',
+        'cash_sessions' => 'Sessions & écarts de caisse',
     ];
 
     public const PERIODS = [
@@ -60,14 +70,21 @@ class ReportService
         $fmt = fn ($n) => number_format((int) $n, 0, ',', ' ') . ' FCFA';
 
         return match ($type) {
-            'sales'        => $this->salesReport($from, $to, $fmt),
-            'purchases'    => $this->purchasesReport($from, $to, $fmt),
-            'profits'      => $this->profitsReport($from, $to, $fmt),
-            'expenses'     => $this->expensesReport($from, $to, $fmt),
-            'debts'        => $this->debtsReport($fmt),
-            'stock'        => $this->stockReport($fmt),
-            'top_products' => $this->topProductsReport($from, $to, $fmt),
-            'movements'    => $this->movementsReport($from, $to),
+            'sales'         => $this->salesReport($from, $to, $fmt),
+            'purchases'     => $this->purchasesReport($from, $to, $fmt),
+            'profits'       => $this->profitsReport($from, $to, $fmt),
+            'expenses'      => $this->expensesReport($from, $to, $fmt),
+            'debts'         => $this->debtsReport($fmt),
+            'stock'         => $this->stockReport($fmt),
+            'top_products'  => $this->topProductsReport($from, $to, $fmt),
+            'movements'     => $this->movementsReport($from, $to),
+            'margins'       => $this->marginsReport($from, $to, $fmt),
+            'profitable'    => $this->profitableProductsReport($from, $to, $fmt),
+            'reorder'       => $this->reorderForecastReport($fmt),
+            'by_payment'    => $this->byPaymentReport($from, $to, $fmt),
+            'by_seller'     => $this->bySellerReport($from, $to, $fmt),
+            'losses'        => $this->lossesReport($from, $to, $fmt),
+            'cash_sessions' => $this->cashSessionsReport($from, $to, $fmt),
         };
     }
 
@@ -145,6 +162,7 @@ class ReportService
                 ['Coût d\'achat des marchandises vendues', $fin['cogs']],
                 ['Bénéfice brut', $fin['gross_profit']],
                 ['Total des dépenses de fonctionnement', $fin['expenses_total']],
+                ['Pertes, casses et produits périmés', $fin['losses_total'] ?? 0],
                 ['Bénéfice net estimé', $fin['net_profit']],
                 ['Total des approvisionnements (achats)', $fin['purchases_total']],
             ],
@@ -345,6 +363,245 @@ class ReportService
             ])->all(),
             'summary'  => [
                 'Mouvements affichés' => (string) $movements->count(),
+            ],
+        ];
+    }
+
+    private function marginsReport(Carbon $from, Carbon $to, callable $fmt): array
+    {
+        $companyId = TenantContext::id();
+        $soldByProduct = DB::table('sale_items')
+            ->join('sales', 'sales.id', '=', 'sale_items.sale_id')
+            ->where('sales.company_id', $companyId)
+            ->where('sales.status', 'completed')
+            ->whereBetween('sales.created_at', [$from, $to])
+            ->groupBy('sale_items.product_id')
+            ->selectRaw('sale_items.product_id, SUM(sale_items.quantity) as qty, SUM(sale_items.subtotal) as rev, SUM(sale_items.purchase_price * sale_items.quantity) as cost')
+            ->get()
+            ->keyBy('product_id');
+
+        $products = Product::with('category:id,name')->orderBy('designation')->get();
+        $rows = [];
+        $totalProfit = 0;
+
+        foreach ($products as $p) {
+            $unitMargin = (int) $p->sale_price - (int) $p->purchase_price;
+            $rate = $p->sale_price > 0 ? round(($unitMargin / $p->sale_price) * 100, 1) : 0;
+            $stat = $soldByProduct->get($p->id);
+            $rev = (int) ($stat->rev ?? 0);
+            $profit = $rev - (int) ($stat->cost ?? 0);
+            $totalProfit += $profit;
+
+            $rows[] = [
+                $p->designation,
+                $p->category->name ?? '—',
+                (int) $p->purchase_price,
+                (int) $p->sale_price,
+                $unitMargin,
+                $rate . ' %',
+                $rev,
+                $profit,
+            ];
+        }
+
+        return [
+            'title'    => self::TYPES['margins'],
+            'headings' => ['Produit', 'Catégorie', 'PA (FCFA)', 'PV (FCFA)', 'Marge unit.', 'Taux marge', 'CA période', 'Bénéfice généré'],
+            'rows'     => $rows,
+            'summary'  => [
+                'Produits analysés'   => (string) $products->count(),
+                'Marge brute totale'  => $fmt($totalProfit),
+            ],
+        ];
+    }
+
+    private function profitableProductsReport(Carbon $from, Carbon $to, callable $fmt): array
+    {
+        $companyId = TenantContext::id();
+        $items = DB::table('sale_items')
+            ->join('sales', 'sales.id', '=', 'sale_items.sale_id')
+            ->join('products', 'products.id', '=', 'sale_items.product_id')
+            ->where('sales.company_id', $companyId)
+            ->where('sales.status', 'completed')
+            ->whereBetween('sales.created_at', [$from, $to])
+            ->groupBy('products.id', 'products.designation', 'products.stock_quantity')
+            ->selectRaw('products.designation, products.stock_quantity, SUM(sale_items.quantity) as qty, SUM(sale_items.subtotal) as revenue, SUM(sale_items.subtotal - (sale_items.purchase_price * sale_items.quantity)) as profit')
+            ->orderByDesc('profit')
+            ->get();
+
+        return [
+            'title'    => self::TYPES['profitable'],
+            'headings' => ['Produit', 'Qté vendue', 'Stock actuel', 'CA (FCFA)', 'Bénéfice généré (FCFA)'],
+            'rows'     => $items->map(fn ($i) => [
+                $i->designation,
+                (int) $i->qty,
+                (int) $i->stock_quantity,
+                (int) $i->revenue,
+                (int) $i->profit,
+            ])->all(),
+            'summary'  => [
+                'Produits rentables' => (string) $items->count(),
+                'Bénéfice cumulé'    => $fmt($items->sum('profit')),
+            ],
+        ];
+    }
+
+    private function reorderForecastReport(callable $fmt): array
+    {
+        $companyId = TenantContext::id();
+        $since30 = Carbon::now()->subDays(30);
+
+        $sales30 = DB::table('sale_items')
+            ->join('sales', 'sales.id', '=', 'sale_items.sale_id')
+            ->where('sales.company_id', $companyId)
+            ->where('sales.status', 'completed')
+            ->where('sales.created_at', '>=', $since30)
+            ->groupBy('sale_items.product_id')
+            ->selectRaw('sale_items.product_id, SUM(sale_items.quantity) as qty30')
+            ->pluck('qty30', 'product_id');
+
+        $products = Product::orderBy('stock_quantity')->get();
+        $rows = [];
+        $needReorder = 0;
+        $estCost = 0;
+
+        foreach ($products as $p) {
+            $sold30 = (int) ($sales30[$p->id] ?? 0);
+            $dailyRate = round($sold30 / 30, 2);
+            $daysLeft = $dailyRate > 0 ? (int) floor($p->stock_quantity / $dailyRate) : ($p->stock_quantity > 0 ? 999 : 0);
+            $target30 = max((int) $p->stock_alert * 2, $sold30);
+            $suggested = max(0, $target30 - (int) $p->stock_quantity);
+
+            if ($suggested > 0 || $p->stock_quantity <= $p->stock_alert) {
+                $needReorder++;
+                $estCost += $suggested * (int) $p->purchase_price;
+                $rows[] = [
+                    $p->designation,
+                    (int) $p->stock_quantity,
+                    (int) $p->stock_alert,
+                    $sold30,
+                    $dailyRate . '/j',
+                    $daysLeft >= 999 ? '∞' : ($daysLeft . ' j'),
+                    $suggested,
+                    $suggested * (int) $p->purchase_price,
+                ];
+            }
+        }
+
+        return [
+            'title'    => self::TYPES['reorder'],
+            'headings' => ['Produit', 'Stock', 'Seuil', 'Vendus (30j)', 'Conso/jour', 'Autonomie', 'Qté conseillée', 'Budget achat (FCFA)'],
+            'rows'     => $rows,
+            'summary'  => [
+                'Articles à réapprovisionner' => (string) $needReorder,
+                'Budget estimé'               => $fmt($estCost),
+            ],
+        ];
+    }
+
+    private function byPaymentReport(Carbon $from, Carbon $to, callable $fmt): array
+    {
+        $companyId = TenantContext::id();
+        $labels = PaymentMethod::pluck('name', 'code')->all();
+        $rows = DB::table('payments')
+            ->where('company_id', $companyId)
+            ->whereBetween('paid_at', [$from, $to])
+            ->groupBy('method')
+            ->selectRaw('method, COUNT(*) as tx_count, SUM(amount) as total')
+            ->orderByDesc('total')
+            ->get();
+
+        return [
+            'title'    => self::TYPES['by_payment'],
+            'headings' => ['Moyen de paiement', 'Transactions', 'Montant net encaissé (FCFA)'],
+            'rows'     => $rows->map(fn ($r) => [
+                $labels[$r->method] ?? $r->method,
+                (int) $r->tx_count,
+                (int) $r->total,
+            ])->all(),
+            'summary'  => [
+                'Total encaissé net' => $fmt($rows->sum('total')),
+            ],
+        ];
+    }
+
+    private function bySellerReport(Carbon $from, Carbon $to, callable $fmt): array
+    {
+        $companyId = TenantContext::id();
+        $rows = DB::table('sales')
+            ->leftJoin('users', 'users.id', '=', 'sales.user_id')
+            ->where('sales.company_id', $companyId)
+            ->where('sales.status', 'completed')
+            ->whereBetween('sales.created_at', [$from, $to])
+            ->groupBy('users.id', 'users.name')
+            ->selectRaw('COALESCE(users.name, \'—\') as seller_name, COUNT(*) as sales_count, SUM(sales.total_amount) as revenue, SUM(sales.amount_paid) as paid')
+            ->orderByDesc('revenue')
+            ->get();
+
+        return [
+            'title'    => self::TYPES['by_seller'],
+            'headings' => ['Vendeur / Caissier', 'Nombre de ventes', 'Chiffre d\'affaires (FCFA)', 'Montant encaissé (FCFA)'],
+            'rows'     => $rows->map(fn ($r) => [
+                $r->seller_name,
+                (int) $r->sales_count,
+                (int) $r->revenue,
+                (int) $r->paid,
+            ])->all(),
+            'summary'  => [
+                'Total CA équipe' => $fmt($rows->sum('revenue')),
+            ],
+        ];
+    }
+
+    private function lossesReport(Carbon $from, Carbon $to, callable $fmt): array
+    {
+        $losses = StockLoss::with(['product:id,designation', 'user:id,name'])
+            ->whereDate('loss_date', '>=', $from->toDateString())
+            ->whereDate('loss_date', '<=', $to->toDateString())
+            ->orderByDesc('loss_date')
+            ->get();
+
+        return [
+            'title'    => self::TYPES['losses'],
+            'headings' => ['Date', 'Produit', 'Type', 'Quantité', 'Coût perdu (FCFA)', 'Motif', 'Opérateur'],
+            'rows'     => $losses->map(fn ($l) => [
+                $l->loss_date->format('d/m/Y'),
+                $l->product->designation ?? '—',
+                StockLoss::TYPES[$l->type] ?? $l->type,
+                (int) $l->quantity,
+                (int) $l->loss_value,
+                $l->reason,
+                $l->user->name ?? '—',
+            ])->all(),
+            'summary'  => [
+                'Nombre d\'incidents' => (string) $losses->count(),
+                'Valeur totale perdue' => $fmt($losses->sum('loss_value')),
+            ],
+        ];
+    }
+
+    private function cashSessionsReport(Carbon $from, Carbon $to, callable $fmt): array
+    {
+        $sessions = CashSession::with(['opener:id,name', 'closer:id,name'])
+            ->whereBetween('opened_at', [$from, $to])
+            ->orderByDesc('opened_at')
+            ->get();
+
+        return [
+            'title'    => self::TYPES['cash_sessions'],
+            'headings' => ['Référence', 'Ouverte par', 'Statut', 'Fond initial', 'Espèces attendues', 'Compté', 'Écart (FCFA)'],
+            'rows'     => $sessions->map(fn ($s) => [
+                $s->reference,
+                $s->opener->name ?? '—',
+                $s->status === 'open' ? 'Ouverte' : 'Clôturée',
+                (int) $s->opening_amount,
+                (int) $s->expected_cash_amount,
+                (int) ($s->closing_counted_amount ?? 0),
+                (int) ($s->discrepancy_amount ?? 0),
+            ])->all(),
+            'summary'  => [
+                'Sessions'     => (string) $sessions->count(),
+                'Écart cumulé' => $fmt($sessions->sum('discrepancy_amount')),
             ],
         ];
     }

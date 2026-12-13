@@ -26,6 +26,7 @@ class Sale extends Model
         'due_date',
         'client_id',
         'user_id',
+        'cash_session_id',
     ];
 
     protected $casts = [
@@ -49,6 +50,11 @@ class Sale extends Model
         return $this->belongsTo(User::class, 'user_id');
     }
 
+    public function cashSession(): BelongsTo
+    {
+        return $this->belongsTo(CashSession::class);
+    }
+
     public function items()
     {
         return $this->hasMany(SaleItem::class);
@@ -57,6 +63,11 @@ class Sale extends Model
     public function payments(): MorphMany
     {
         return $this->morphMany(Payment::class, 'payable');
+    }
+
+    public function returns()
+    {
+        return $this->hasMany(SaleReturn::class);
     }
 }
 ?>

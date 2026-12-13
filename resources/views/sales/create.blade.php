@@ -270,6 +270,7 @@
     <script>
         function saleForm() {
             const products = @json($products);
+            const promotions = @json($promotions ?? []);
             const oldItems = @json(old('items', []));
             const defaultMethod = @json(old('payment_method', $paymentMethods->firstWhere('is_default', true)?->code ?? 'cash'));
             const lookupUrl = @json(route('api.products.by-barcode'));
@@ -337,18 +338,17 @@
                     }
                     posWebcam = posWebcam || window.StockProScanner.createWebcamScanner();
                     try {
-                        this.cameras = await posWebcam.listCameras();
-                        if (this.cameras.length === 0) {
-                            this.cameraError = 'Aucune caméra détectée. Utilisez le mode USB/Bluetooth ou Manuel.';
-                            return;
-                        }
-                        if (!this.selectedCameraId) {
-                            const back = this.cameras.find(c => /back|rear|environment/i.test(c.label));
-                            this.selectedCameraId = (back || this.cameras[0]).deviceId;
-                        }
-                        await posWebcam.start(this.$refs.posVideoEl, this.selectedCameraId, (code) => {
-                            this.handleScannedCode(code);
-                        });
+                        await posWebcam.startSmart(
+                            this.$refs.posVideoEl,
+                            this.selectedCameraId,
+                            (code) => this.handleScannedCode(code),
+                            (cams, chosenId) => {
+                                this.cameras = cams;
+                                if (chosenId && !this.selectedCameraId) {
+                                    this.selectedCameraId = chosenId;
+                                }
+                            }
+                        );
                     } catch (err) {
                         this.cameraError = posWebcam.friendlyError(err);
                     }
@@ -438,6 +438,21 @@
                     }
                 },
 
+                promoDiscountFor(p, qty) {
+                    let best = 0;
+                    for (const pr of promotions) {
+                        if (qty < Number(pr.min_quantity || 1)) continue;
+                        if (pr.product_id && Number(pr.product_id) !== Number(p.id)) continue;
+                        if (pr.category_id && Number(pr.category_id) !== Number(p.category_id)) continue;
+                        const gross = Number(p.price) * qty;
+                        const d = pr.discount_type === 'percent'
+                            ? Math.round((gross * Number(pr.discount_value)) / 100)
+                            : Number(pr.discount_value) * qty;
+                        if (d > best) best = Math.min(gross, d);
+                    }
+                    return best;
+                },
+
                 addProduct(p, fromScanner = false) {
                     if (Number(p.stock) <= 0) {
                         this.scanFeedbackType = 'error';
@@ -451,6 +466,7 @@
                     if (existing) {
                         if (existing.quantity < p.stock) {
                             existing.quantity++;
+                            existing.discount = this.promoDiscountFor(p, existing.quantity) || existing.discount;
                             this.scanFeedbackType = 'success';
                             this.scanFeedback = `Quantité augmentée : ${p.designation} (${existing.quantity} / ${p.stock} ${p.unit || ''}).`;
                             if (fromScanner && window.StockProScanner) window.StockProScanner.playScanBeep(true);
@@ -460,7 +476,8 @@
                             if (fromScanner && window.StockProScanner) window.StockProScanner.playScanBeep(false);
                         }
                     } else {
-                        this.rows.push({ product: p, quantity: 1, discount: 0 });
+                        const autoDisc = this.promoDiscountFor(p, 1);
+                        this.rows.push({ product: p, quantity: 1, discount: autoDisc });
                         this.scanFeedbackType = 'success';
                         this.scanFeedback = `Ajouté au panier : ${p.designation} (${this.format(p.price)} FCFA).`;
                         if (fromScanner && window.StockProScanner) window.StockProScanner.playScanBeep(true);

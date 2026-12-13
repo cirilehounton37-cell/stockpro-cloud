@@ -1,35 +1,37 @@
 @php
-    $has = fn (string $role, string $permission) => $roles[$role]->permissions->contains('name', $permission);
+    $has = fn (string $role, string $permission) => isset($roles[$role]) && $roles[$role]->permissions->contains('name', $permission);
+    $roleNames = $roles->keys()->all();
 @endphp
 
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex items-center justify-between">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">Droits d'accès</h2>
-            <a href="{{ route('admin.users.index') }}" class="text-sm text-gray-600 hover:underline">Retour aux utilisateurs</a>
+        <div class="flex items-center justify-between flex-wrap gap-3">
+            <h2 class="font-semibold text-xl text-gray-800 leading-tight">Rôles &amp; Droits d'accès personnalisés</h2>
+            <a href="{{ route('admin.users.index') }}" class="text-sm text-gray-600 hover:underline">Retour aux employés</a>
         </div>
     </x-slot>
 
     <div class="py-6">
-        <div class="max-w-4xl mx-auto sm:px-6 lg:px-8 space-y-4">
+        <div class="max-w-5xl mx-auto sm:px-6 lg:px-8 space-y-4">
             @if (session('success'))
-                <div class="p-3 bg-green-100 text-green-800 rounded">{{ session('success') }}</div>
+                <div class="p-3 bg-green-100 text-green-800 rounded text-sm">{{ session('success') }}</div>
             @endif
-            @if ($errors->any())
-                <div class="p-3 bg-red-100 text-red-800 rounded text-sm">
-                    <ul class="list-disc ms-5">
-                        @foreach ($errors->all() as $error)
-                            <li>{{ $error }}</li>
-                        @endforeach
-                    </ul>
-                </div>
+            @if (session('error'))
+                <div class="p-3 bg-red-100 text-red-800 rounded text-sm">{{ session('error') }}</div>
             @endif
 
-            <div class="bg-white shadow-sm sm:rounded-lg p-4 text-sm text-gray-600">
-                Cochez ce que chaque rôle a le droit de faire. L'administrateur a toujours tous les droits.
-                Les gestions des utilisateurs et des paramètres de l'entreprise restent réservées à l'administrateur.
-                Quand vous autorisez une action, le droit de consulter la liste correspondante est ajouté automatiquement.
-                Les changements s'appliquent dès l'enregistrement.
+            <div class="bg-white shadow-sm sm:rounded-lg p-4 flex flex-wrap items-center justify-between gap-4">
+                <div class="text-sm text-gray-600">
+                    Cochez les permissions par rôle ou créez un nouveau rôle sur mesure. Vous pouvez aussi attribuer des exceptions par employé dans sa fiche.
+                </div>
+                <form method="POST" action="{{ route('admin.roles.store') }}" class="flex items-center gap-2">
+                    @csrf
+                    <input type="text" name="name" required placeholder="Ex. : caissier_soir"
+                           class="rounded-md border-gray-300 text-sm">
+                    <button type="submit" class="px-3 py-2 bg-[#18bd8b] hover:bg-[#42dfad] text-[#101d35] rounded-md text-xs font-bold uppercase whitespace-nowrap">
+                        + Rôle personnalisé
+                    </button>
+                </form>
             </div>
 
             <form method="POST" action="{{ route('admin.roles.update') }}" class="space-y-4">
@@ -42,15 +44,15 @@
                             <tr>
                                 <th class="px-4 py-3 text-left">Action</th>
                                 <th class="px-4 py-3 text-center">Administrateur</th>
-                                <th class="px-4 py-3 text-center">Gérant</th>
-                                <th class="px-4 py-3 text-center">Vendeur</th>
-                                <th class="px-4 py-3 text-center">Comptable</th>
+                                @foreach ($roleNames as $rName)
+                                    <th class="px-4 py-3 text-center">{{ ucfirst(str_replace('_', ' ', $rName)) }}</th>
+                                @endforeach
                             </tr>
                         </thead>
                         @foreach ($groups as $groupName => $permissions)
                             <tbody class="divide-y border-t">
                                 <tr class="bg-gray-100">
-                                    <td colspan="5" class="px-4 py-2 font-semibold text-gray-700">{{ $groupName }}</td>
+                                    <td colspan="{{ 2 + count($roleNames) }}" class="px-4 py-2 font-semibold text-gray-700">{{ $groupName }}</td>
                                 </tr>
                                 @foreach ($permissions as $permission => $label)
                                     <tr>
@@ -58,17 +60,13 @@
                                         <td class="px-4 py-2 text-center">
                                             <input type="checkbox" checked disabled class="rounded border-gray-300 text-gray-400">
                                         </td>
-                                        @foreach (['gerant', 'vendeur', 'comptable'] as $role)
+                                        @foreach ($roleNames as $role)
                                             <td class="px-4 py-2 text-center">
-                                                @if (isset($roles[$role]))
-                                                    <input type="checkbox"
-                                                           name="permissions[{{ $role }}][]"
-                                                           value="{{ $permission }}"
-                                                           @checked($has($role, $permission))
-                                                           class="rounded border-gray-300 text-gray-800 focus:ring-gray-500">
-                                                @else
-                                                    <span class="text-gray-400">—</span>
-                                                @endif
+                                                <input type="checkbox"
+                                                       name="permissions[{{ $role }}][]"
+                                                       value="{{ $permission }}"
+                                                       @checked($has($role, $permission))
+                                                       class="rounded border-gray-300 text-[#101d35] focus:ring-[#18bd8b]">
                                             </td>
                                         @endforeach
                                     </tr>

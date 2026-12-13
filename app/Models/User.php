@@ -15,6 +15,9 @@ class User extends Authenticatable
         'company_id',
         'name',
         'email',
+        'phone',
+        'job_title',
+        'hired_at',
         'password',
         'is_super_admin',
         'is_active',
@@ -29,6 +32,7 @@ class User extends Authenticatable
     protected $casts = [
         'email_verified_at' => 'datetime',
         'last_login_at'     => 'datetime',
+        'hired_at'          => 'date',
         'is_super_admin'    => 'boolean',
         'is_active'         => 'boolean',
     ];

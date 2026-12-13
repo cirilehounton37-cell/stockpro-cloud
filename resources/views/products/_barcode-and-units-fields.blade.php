@@ -118,7 +118,7 @@
     <x-input-error :messages="$errors->get('unit')" class="mt-2" />
 </div>
 
-<div class="grid grid-cols-2 gap-3">
+<div class="grid grid-cols-1 md:grid-cols-3 gap-3 md:col-span-2">
     <div>
         <x-input-label for="secondary_unit" value="Unité gros / achat (optionnel)" />
         <input id="secondary_unit" name="secondary_unit" type="text" list="company-units-list" value="{{ $initialSecondaryUnit }}"
@@ -131,6 +131,26 @@
         <input id="unit_conversion_rate" name="unit_conversion_rate" type="number" min="1" value="{{ $initialRate }}"
                class="mt-1 block w-full rounded-md border-gray-300 shadow-sm text-sm focus:border-[#18bd8b] focus:ring-[#18bd8b]" />
         <x-input-error :messages="$errors->get('unit_conversion_rate')" class="mt-2" />
+    </div>
+    <div>
+        <x-input-label for="secondary_unit_price" value="Prix unité gros (optionnel, FCFA)" />
+        <input id="secondary_unit_price" name="secondary_unit_price" type="number" min="0"
+               value="{{ old('secondary_unit_price', $product->secondary_unit_price ?? '') }}"
+               placeholder="Ex: prix carton complet"
+               class="mt-1 block w-full rounded-md border-gray-300 shadow-sm text-sm focus:border-[#18bd8b] focus:ring-[#18bd8b]" />
+        <x-input-error :messages="$errors->get('secondary_unit_price')" class="mt-2" />
+    </div>
+    <div>
+        <x-input-label for="warranty_months" value="Garantie (en mois, 0 = aucune)" />
+        <input id="warranty_months" name="warranty_months" type="number" min="0" max="120"
+               value="{{ old('warranty_months', $product->warranty_months ?? 0) }}"
+               class="mt-1 block w-full rounded-md border-gray-300 shadow-sm text-sm focus:border-[#18bd8b] focus:ring-[#18bd8b]" />
+    </div>
+    <div>
+        <x-input-label for="expiry_date" value="Date de péremption (optionnelle)" />
+        <input id="expiry_date" name="expiry_date" type="date"
+               value="{{ old('expiry_date', isset($product?->expiry_date) ? $product->expiry_date->format('Y-m-d') : '') }}"
+               class="mt-1 block w-full rounded-md border-gray-300 shadow-sm text-sm focus:border-[#18bd8b] focus:ring-[#18bd8b]" />
     </div>
 </div>
 
@@ -239,19 +259,20 @@
                 }
                 webcam = webcam || window.StockProScanner.createWebcamScanner();
                 try {
-                    this.cameras = await webcam.listCameras();
-                    if (this.cameras.length === 0) {
-                        this.cameraError = 'Aucune caméra détectée sur cet appareil.';
-                        return;
-                    }
-                    if (!this.selectedCameraId) {
-                        const back = this.cameras.find(c => /back|rear|environment/i.test(c.label));
-                        this.selectedCameraId = (back || this.cameras[0]).deviceId;
-                    }
-                    await webcam.start(this.$refs.videoEl, this.selectedCameraId, (code) => {
-                        this.applyScannedCode(code);
-                        this.stopCamera();
-                    });
+                    await webcam.startSmart(
+                        this.$refs.videoEl,
+                        this.selectedCameraId,
+                        (code) => {
+                            this.applyScannedCode(code);
+                            this.stopCamera();
+                        },
+                        (cams, chosenId) => {
+                            this.cameras = cams;
+                            if (chosenId && !this.selectedCameraId) {
+                                this.selectedCameraId = chosenId;
+                            }
+                        }
+                    );
                 } catch (err) {
                     this.cameraError = webcam.friendlyError(err);
                 }

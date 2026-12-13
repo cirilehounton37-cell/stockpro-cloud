@@ -16,6 +16,7 @@ use App\Models\Setting;
 use App\Models\StockMovement;
 use App\Models\Supplier;
 use App\Services\AuditService;
+use App\Services\BackupService;
 use App\Support\BusinessSectorCatalog;
 use App\Support\TenantContext;
 use Illuminate\Http\RedirectResponse;
@@ -270,30 +271,10 @@ class SettingController extends Controller
     /**
      * Exporte une sauvegarde JSON strictement limitée aux données de l'entreprise active.
      */
-    public function backup(): StreamedResponse
+    public function backup(BackupService $backupService): StreamedResponse
     {
         $company = Company::findOrFail(TenantContext::id());
-
-        $payload = [
-            'exported_at'     => now()->toIso8601String(),
-            'platform'        => 'STOCKPRO CLOUD',
-            'company'         => $company->only([
-                'id', 'name', 'slug', 'email', 'phone', 'address',
-                'currency', 'plan_code', 'invoice_footer', 'default_stock_alert',
-            ]),
-            'payment_methods' => PaymentMethod::orderBy('sort_order')->get()->toArray(),
-            'settings'        => Setting::all()->toArray(),
-            'categories'      => Category::orderBy('id')->get()->toArray(),
-            'products'        => Product::withTrashed()->orderBy('id')->get()->toArray(),
-            'clients'         => Client::orderBy('id')->get()->toArray(),
-            'suppliers'       => Supplier::orderBy('id')->get()->toArray(),
-            'sales'           => Sale::with('items')->orderBy('id')->get()->toArray(),
-            'purchases'       => Purchase::with('items')->orderBy('id')->get()->toArray(),
-            'expenses'        => Expense::orderBy('id')->get()->toArray(),
-            'customer_debts'  => CustomerDebt::orderBy('id')->get()->toArray(),
-            'payments'        => Payment::orderBy('id')->get()->toArray(),
-            'stock_movements' => StockMovement::orderBy('id')->get()->toArray(),
-        ];
+        $payload = $backupService->exportPayload($company);
 
         $this->auditService->log(
             'settings.backup_downloaded',
@@ -311,12 +292,12 @@ class SettingController extends Controller
     }
 
     /**
-     * Restaure une sauvegarde JSON dans l'espace de l'entreprise active (strictement isolé).
+     * Restaure une sauvegarde JSON complète dans l'espace de l'entreprise active (strictement isolé).
      */
-    public function restore(Request $request): RedirectResponse
+    public function restore(Request $request, BackupService $backupService): RedirectResponse
     {
         $request->validate([
-            'backup_file' => ['required', 'file', 'mimes:json,txt', 'max:10240'],
+            'backup_file' => ['required', 'file', 'mimes:json,txt', 'max:20480'],
         ]);
 
         $raw = file_get_contents($request->file('backup_file')->getRealPath());
@@ -327,81 +308,7 @@ class SettingController extends Controller
         }
 
         $company = Company::findOrFail(TenantContext::id());
-        $restoredCounts = ['categories' => 0, 'products' => 0, 'clients' => 0, 'suppliers' => 0];
-
-        DB::transaction(function () use ($data, $company, &$restoredCounts): void {
-            if (!empty($data['company']) && is_array($data['company'])) {
-                $company->update([
-                    'invoice_footer'      => $data['company']['invoice_footer'] ?? $company->invoice_footer,
-                    'default_stock_alert' => (int) ($data['company']['default_stock_alert'] ?? $company->default_stock_alert),
-                ]);
-            }
-
-            $categoryMap = [];
-            foreach ($data['categories'] ?? [] as $cat) {
-                if (empty($cat['name']) || empty($cat['slug'])) {
-                    continue;
-                }
-                $model = Category::updateOrCreate(
-                    ['slug' => $cat['slug']],
-                    ['name' => $cat['name'], 'description' => $cat['description'] ?? null]
-                );
-                $categoryMap[$cat['id'] ?? $cat['slug']] = $model->id;
-                $restoredCounts['categories']++;
-            }
-
-            foreach ($data['clients'] ?? [] as $cli) {
-                if (empty($cli['name'])) {
-                    continue;
-                }
-                Client::updateOrCreate(
-                    ['name' => $cli['name'], 'phone' => $cli['phone'] ?? null],
-                    ['email' => $cli['email'] ?? null, 'address' => $cli['address'] ?? null]
-                );
-                $restoredCounts['clients']++;
-            }
-
-            foreach ($data['suppliers'] ?? [] as $sup) {
-                if (empty($sup['name'])) {
-                    continue;
-                }
-                Supplier::updateOrCreate(
-                    ['name' => $sup['name'], 'phone' => $sup['phone'] ?? null],
-                    [
-                        'company_name' => $sup['company_name'] ?? null,
-                        'email'        => $sup['email'] ?? null,
-                        'address'      => $sup['address'] ?? null,
-                    ]
-                );
-                $restoredCounts['suppliers']++;
-            }
-
-            $fallbackCatId = Category::value('id') ?? Category::create(['name' => 'Général', 'slug' => 'general'])->id;
-
-            foreach ($data['products'] ?? [] as $prod) {
-                if (empty($prod['designation']) || empty($prod['reference'])) {
-                    continue;
-                }
-                $catId = $categoryMap[$prod['category_id'] ?? ''] ?? $fallbackCatId;
-                Product::withTrashed()->updateOrCreate(
-                    ['reference' => $prod['reference']],
-                    [
-                        'category_id'    => $catId,
-                        'designation'    => $prod['designation'],
-                        'brand'          => $prod['brand'] ?? null,
-                        'description'    => $prod['description'] ?? null,
-                        'barcode'        => $prod['barcode'] ?? null,
-                        'purchase_price' => (int) ($prod['purchase_price'] ?? 0),
-                        'sale_price'     => (int) ($prod['sale_price'] ?? 0),
-                        'stock_quantity' => (int) ($prod['stock_quantity'] ?? 0),
-                        'stock_alert'    => (int) ($prod['stock_alert'] ?? 5),
-                        'unit'           => $prod['unit'] ?? 'pcs',
-                        'deleted_at'     => null,
-                    ]
-                );
-                $restoredCounts['products']++;
-            }
-        });
+        $restoredCounts = $backupService->restorePayload($company, $data);
 
         $this->auditService->log(
             'settings.backup_restored',
@@ -412,7 +319,7 @@ class SettingController extends Controller
 
         return redirect()->route('settings.edit')->with(
             'success',
-            "Sauvegarde restaurée ({$restoredCounts['categories']} catégories, {$restoredCounts['products']} produits, {$restoredCounts['clients']} clients, {$restoredCounts['suppliers']} fournisseurs)."
+            "Sauvegarde restaurée ({$restoredCounts['categories']} catégories, {$restoredCounts['products']} produits, {$restoredCounts['clients']} clients, {$restoredCounts['suppliers']} fournisseurs, {$restoredCounts['sales']} ventes, {$restoredCounts['purchases']} achats, {$restoredCounts['expenses']} dépenses)."
         );
     }
 

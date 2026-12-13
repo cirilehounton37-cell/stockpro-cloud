@@ -32,13 +32,34 @@
                     Comptez le produit sur l'étagère, puis saisissez la quantité réelle. Le stock sera corrigé et la correction sera conservée dans l'historique.
                 </p>
 
-                {{-- Recherche de produit --}}
-                <div class="relative">
-                    <label class="block text-sm font-medium text-gray-700">Produit (désignation, référence ou code-barres)</label>
+                {{-- Recherche de produit + Scanner --}}
+                <div class="relative space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <label class="block text-sm font-medium text-gray-700">Produit (désignation, référence ou code-barres)</label>
+                        <button type="button" @click="toggleCamera()"
+                                class="px-3 py-1.5 rounded-lg text-xs font-bold transition"
+                                :class="cameraOpen ? 'bg-red-600 text-white hover:bg-red-700' : 'bg-[#101d35] text-white hover:bg-[#172b49]'">
+                            <span x-text="cameraOpen ? 'Arrêter la caméra' : 'Scanner (Caméra / USB)'"></span>
+                        </button>
+                    </div>
                     <input type="text" x-model="query" autocomplete="off" @keydown.escape="query = ''"
                            @keydown.enter.prevent="selectFirst()"
-                           placeholder="Tapez pour rechercher..."
+                           placeholder="Tapez ou scannez (USB / Bluetooth)..."
                            class="mt-1 block w-full border-gray-300 rounded-md shadow-sm text-sm">
+
+                    <div x-show="cameraOpen" x-cloak class="bg-[#101d35] text-white rounded-xl p-3 space-y-2">
+                        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <span class="text-[#42dfad] font-semibold">Scannez le code-barres du produit à inventorier</span>
+                            <select x-show="cameras.length > 1" x-model="selectedCameraId" @change="restartCamera()"
+                                    class="rounded bg-[#172b49] border-white/20 text-white text-xs py-1 px-2">
+                                <template x-for="cam in cameras" :key="cam.deviceId">
+                                    <option :value="cam.deviceId" x-text="cam.label"></option>
+                                </template>
+                            </select>
+                        </div>
+                        <div x-show="cameraError" class="p-2 rounded bg-red-500/20 border border-red-400 text-red-100 text-xs" x-text="cameraError"></div>
+                        <video x-ref="adjustVideoEl" class="w-full max-w-xs mx-auto rounded-lg bg-black aspect-video object-cover" autoplay muted playsinline></video>
+                    </div>
 
                     <div x-show="query.trim() !== ''" x-cloak
                          class="absolute z-10 left-0 right-0 mt-1 bg-white border border-gray-200 rounded-md shadow-lg max-h-64 overflow-y-auto">
@@ -110,6 +131,7 @@
             const products = @json($products);
             const oldProductId = @json(old('product_id'));
             const oldQuantity = @json(old('new_quantity', ''));
+            let webcam = null;
 
             return {
                 products,
@@ -118,6 +140,10 @@
                 newQuantity: '',
                 reason: @json(old('reason', '')),
                 submitting: false,
+                cameraOpen: false,
+                cameras: [],
+                selectedCameraId: '',
+                cameraError: '',
 
                 init() {
                     if (oldProductId) {
@@ -127,6 +153,62 @@
                             this.newQuantity = oldQuantity === '' ? p.stock : Number(oldQuantity);
                         }
                     }
+
+                    if (window.StockProScanner) {
+                        window.StockProScanner.attachHidScanner({
+                            isEnabled: () => true,
+                            onScan: (code) => {
+                                this.query = String(code || '').trim();
+                                this.selectFirst();
+                            },
+                        });
+                    }
+                },
+
+                async toggleCamera() {
+                    if (this.cameraOpen) {
+                        if (webcam) webcam.stop();
+                        this.cameraOpen = false;
+                        return;
+                    }
+                    this.cameraOpen = true;
+                    this.cameraError = '';
+                    await this.$nextTick();
+                    await this.startCamera();
+                },
+
+                async startCamera() {
+                    if (!window.StockProScanner) {
+                        this.cameraError = 'Module scanner non chargé.';
+                        return;
+                    }
+                    webcam = webcam || window.StockProScanner.createWebcamScanner();
+                    try {
+                        await webcam.startSmart(
+                            this.$refs.adjustVideoEl,
+                            this.selectedCameraId,
+                            (code) => {
+                                this.query = String(code || '').trim();
+                                this.selectFirst();
+                                if (webcam) webcam.stop();
+                                this.cameraOpen = false;
+                            },
+                            (cams, chosenId) => {
+                                this.cameras = cams;
+                                if (chosenId && !this.selectedCameraId) {
+                                    this.selectedCameraId = chosenId;
+                                }
+                            }
+                        );
+                    } catch (err) {
+                        this.cameraError = webcam.friendlyError(err);
+                    }
+                },
+
+                async restartCamera() {
+                    if (webcam) webcam.stop();
+                    this.cameraError = '';
+                    await this.startCamera();
                 },
 
                 get matches() {

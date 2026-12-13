@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\UserRequest;
 use App\Models\User;
 use App\Services\AuditService;
+use App\Support\PermissionCatalog;
 use App\Support\TenantContext;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -16,6 +17,8 @@ class UserController extends Controller
     {
         $users = User::where('company_id', TenantContext::id())
             ->with('roles')
+            ->withCount(['sales as sales_count' => fn ($q) => $q->where('status', 'completed')])
+            ->withSum(['sales as sales_revenue' => fn ($q) => $q->where('status', 'completed')], 'total_amount')
             ->orderBy('name')
             ->paginate(15);
 
@@ -25,30 +28,38 @@ class UserController extends Controller
     public function create()
     {
         $roles = Role::where('company_id', TenantContext::id())->orderBy('name')->get();
-        return view('users.create', compact('roles'));
+        $permissionGroups = PermissionCatalog::groups();
+
+        return view('users.create', compact('roles', 'permissionGroups'));
     }
 
     public function store(UserRequest $request)
     {
         $data = $request->validated();
         $role = $data['role'];
-        unset($data['role']);
+        $directPermissions = $data['direct_permissions'] ?? [];
+        unset($data['role'], $data['direct_permissions']);
 
         $data['company_id'] = TenantContext::id();
+        $data['is_active'] = $request->boolean('is_active', true);
         $data['password'] = Hash::make($data['password']);
         $user = User::create($data);
         $user->syncRoles($role);
+        $user->syncPermissions($directPermissions);
 
         AuditService::log('user.created', "Création de l'utilisateur {$user->email} (rôle : {$role})", $user);
 
-        return redirect()->route('admin.users.index')->with('success', 'Utilisateur créé avec succès');
+        return redirect()->route('admin.users.index')->with('success', 'Employé / utilisateur créé avec succès');
     }
 
     public function edit(User $user)
     {
         $this->ensureSameCompany($user);
         $roles = Role::where('company_id', TenantContext::id())->orderBy('name')->get();
-        return view('users.edit', compact('user', 'roles'));
+        $permissionGroups = PermissionCatalog::groups();
+        $userDirectPermissions = $user->getDirectPermissions()->pluck('name')->all();
+
+        return view('users.edit', compact('user', 'roles', 'permissionGroups', 'userDirectPermissions'));
     }
 
     public function update(UserRequest $request, User $user)
@@ -56,9 +67,16 @@ class UserController extends Controller
         $this->ensureSameCompany($user);
         $data = $request->validated();
         $role = $data['role'];
-        unset($data['role']);
+        $directPermissions = $data['direct_permissions'] ?? [];
+        unset($data['role'], $data['direct_permissions']);
 
-        if (!empty($data['password'])) {
+        if ($user->id !== Auth::id()) {
+            $data['is_active'] = $request->boolean('is_active', true);
+        } else {
+            unset($data['is_active']);
+        }
+
+        if (! empty($data['password'])) {
             $data['password'] = Hash::make($data['password']);
         } else {
             unset($data['password']);
@@ -66,10 +84,11 @@ class UserController extends Controller
 
         $user->update($data);
         $user->syncRoles($role);
+        $user->syncPermissions($directPermissions);
 
         AuditService::log('user.updated', "Mise à jour de l'utilisateur {$user->email} (rôle : {$role})", $user);
 
-        return redirect()->route('admin.users.index')->with('success', 'Utilisateur mis à jour');
+        return redirect()->route('admin.users.index')->with('success', 'Employé / utilisateur mis à jour');
     }
 
     public function destroy(User $user)
@@ -82,6 +101,7 @@ class UserController extends Controller
         $email = $user->email;
         $user->delete();
         AuditService::log('user.deleted', "Suppression de l'utilisateur {$email}");
+
         return back()->with('success', 'Utilisateur supprimé');
     }
 

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\CashSession;
 use App\Models\Payment;
 use App\Models\Product;
 use App\Models\Sale;
@@ -93,6 +94,10 @@ class SaleService
             $nextNumber = $last ? ((int) substr($last, -4)) + 1 : 1;
             $invoiceNumber = sprintf('FAC-%s-%04d', $year, $nextNumber);
 
+            $openSessionId = CashSession::where('status', 'open')
+                ->latest('opened_at')
+                ->value('id');
+
             // 3. Créer la vente
             $sale = Sale::create([
                 'invoice_number'  => $invoiceNumber,
@@ -106,6 +111,7 @@ class SaleService
                 'due_date'        => $balanceDue > 0 ? ($data['due_date'] ?? null) : null,
                 'client_id'       => $data['client_id'] ?? null,
                 'user_id'         => $user->id,
+                'cash_session_id' => $openSessionId,
             ]);
 
             // 4. Créer les lignes et décrémenter le stock atomiquement
@@ -133,6 +139,7 @@ class SaleService
 
                 Payment::create([
                     'user_id'               => $user->id,
+                    'cash_session_id'       => $openSessionId,
                     'payable_id'            => $sale->id,
                     'payable_type'          => Sale::class,
                     'method'                => $method,
@@ -164,7 +171,24 @@ class SaleService
 
             $locked->status = 'cancelled';
             $locked->cancelled_at = Carbon::now();
+            $refundAmount = (int) $locked->amount_paid;
+            $locked->balance_due = 0;
             $locked->save();
+
+            if ($refundAmount > 0) {
+                $openSessionId = CashSession::where('status', 'open')->latest('opened_at')->value('id');
+                $firstMethod = $locked->payments()->value('method') ?: 'cash';
+                Payment::create([
+                    'user_id'               => $user->id,
+                    'cash_session_id'       => $openSessionId,
+                    'payable_id'            => $locked->id,
+                    'payable_type'          => Sale::class,
+                    'method'                => $firstMethod,
+                    'amount'                => -$refundAmount,
+                    'transaction_reference' => 'Remboursement annulation ' . $locked->invoice_number,
+                    'paid_at'               => Carbon::now(),
+                ]);
+            }
 
             $stockService = app(StockService::class);
 

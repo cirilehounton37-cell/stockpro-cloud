@@ -8,8 +8,8 @@
         ? \Illuminate\Support\Facades\Storage::disk('public')->url($company->logo_path)
         : null;
 
-    $commercialActive = request()->routeIs('sales.*', 'clients.*', 'debts.*', 'payments.*', 'imports.*');
-    $catalogActive = request()->routeIs('products.*', 'categories.*', 'stock.*');
+    $commercialActive = request()->routeIs('sales.*', 'clients.*', 'debts.*', 'payments.*', 'imports.*', 'cash.*', 'quotes.*', 'orders.*', 'returns.*');
+    $catalogActive = request()->routeIs('products.*', 'categories.*', 'stock.*', 'inventory.*', 'losses.*', 'stores.*', 'transfers.*', 'promotions.*', 'tracking.*');
     $supplyActive = request()->routeIs('purchases.*', 'suppliers.*');
     $financeActive = request()->routeIs('expenses.*', 'reports.*');
     $adminActive = request()->routeIs('admin.*', 'audit.*', 'settings.*');
@@ -70,9 +70,12 @@
                             @can('sales.create')
                                 <a href="{{ route('sales.create') }}" class="{{ $dropdownItemClass(request()->routeIs('sales.create') && request('scan') !== 'camera') }}">Nouvelle vente</a>
                                 <a href="{{ route('sales.create', ['scan' => 'camera']) }}" class="{{ $dropdownItemClass(request()->routeIs('sales.create') && request('scan') === 'camera') }}">Scanner (Caméra / USB)</a>
+                                <a href="{{ route('cash.index') }}" class="{{ $dropdownItemClass(request()->routeIs('cash.*')) }}">Caisse (Ouverture / Clôture)</a>
                             @endcan
                             @can('sales.view')
                                 <a href="{{ route('sales.index') }}" class="{{ $dropdownItemClass(request()->routeIs('sales.index', 'sales.show')) }}">Ventes & Factures</a>
+                                <a href="{{ route('quotes.index') }}" class="{{ $dropdownItemClass(request()->routeIs('quotes.*')) }}">Devis & Proforma</a>
+                                <a href="{{ route('orders.index') }}" class="{{ $dropdownItemClass(request()->routeIs('orders.*')) }}">Commandes clients</a>
                             @endcan
                             @can('clients.view')
                                 <a href="{{ route('clients.index') }}" class="{{ $dropdownItemClass(request()->routeIs('clients.*')) }}">Clients</a>
@@ -97,12 +100,20 @@
                              class="absolute left-0 mt-2 w-56 rounded-xl bg-[#172b49] border border-white/10 shadow-xl p-1.5 space-y-1 z-50">
                             @can('products.view')
                                 <a href="{{ route('products.index') }}" class="{{ $dropdownItemClass(request()->routeIs('products.*')) }}">Produits</a>
+                                <a href="{{ route('tracking.serials') }}" class="{{ $dropdownItemClass(request()->routeIs('tracking.serials*')) }}">N° Série / IMEI &amp; Garanties</a>
+                                <a href="{{ route('tracking.batches') }}" class="{{ $dropdownItemClass(request()->routeIs('tracking.batches*')) }}">Lots &amp; Péremptions</a>
+                                <a href="{{ route('promotions.index') }}" class="{{ $dropdownItemClass(request()->routeIs('promotions.*')) }}">Promotions</a>
                             @endcan
                             @can('categories.view')
                                 <a href="{{ route('categories.index') }}" class="{{ $dropdownItemClass(request()->routeIs('categories.*')) }}">Catégories</a>
                             @endcan
                             @can('stock.view')
                                 <a href="{{ route('stock.index') }}" class="{{ $dropdownItemClass(request()->routeIs('stock.*')) }}">Mouvements & Stock</a>
+                            @endcan
+                            @can('stock.adjust')
+                                <a href="{{ route('inventory.index') }}" class="{{ $dropdownItemClass(request()->routeIs('inventory.*')) }}">Inventaire physique</a>
+                                <a href="{{ route('losses.index') }}" class="{{ $dropdownItemClass(request()->routeIs('losses.*')) }}">Pertes & casses</a>
+                                <a href="{{ route('stores.index') }}" class="{{ $dropdownItemClass(request()->routeIs('stores.*')) }}">Multi-magasins & Transferts</a>
                             @endcan
                         </div>
                     </div>
@@ -174,8 +185,96 @@
                 @endif
             </div>
 
-            {{-- Droite : CTA rapide + Compte utilisateur (Desktop) + Menu (Mobile) --}}
+            {{-- Droite : Recherche globale + Alertes + CTA rapide + Compte utilisateur --}}
             <div class="flex items-center gap-2 shrink-0">
+                {{-- Recherche globale --}}
+                <div x-data="{
+                        open: false,
+                        q: '',
+                        results: [],
+                        async runSearch() {
+                            if (this.q.trim().length < 2) { this.results = []; return; }
+                            const res = await fetch(`{{ route('api.search') }}?q=${encodeURIComponent(this.q.trim())}`, { headers: { 'Accept': 'application/json' } });
+                            if (res.ok) {
+                                const data = await res.json();
+                                this.results = data.results || [];
+                            }
+                        }
+                     }"
+                     @click.outside="open = false"
+                     class="relative">
+                    <button type="button" @click="open = !open; if (open) $nextTick(() => $refs.globalSearchInput.focus())"
+                            title="Recherche globale (Produits, Factures, Clients, IMEI)"
+                            class="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 hover:text-white transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 1010.5 18a7.5 7.5 0 006.15-3.35z" />
+                        </svg>
+                    </button>
+                    <div x-show="open" x-cloak
+                         class="absolute right-0 mt-2 w-80 sm:w-96 rounded-xl bg-[#172b49] border border-white/10 shadow-2xl p-3 z-50 text-sm">
+                        <input x-ref="globalSearchInput" type="text" x-model="q" @input.debounce.250ms="runSearch()"
+                               placeholder="Produit, code-barres, facture, client, IMEI..."
+                               class="w-full rounded-lg bg-[#101d35] border border-white/20 text-white placeholder-slate-400 text-xs px-3 py-2 focus:border-[#18bd8b] focus:ring-[#18bd8b]">
+                        <div class="mt-2 max-h-64 overflow-y-auto space-y-1">
+                            <template x-for="(item, idx) in results" :key="idx">
+                                <a :href="item.url" class="block px-3 py-2 rounded-lg hover:bg-[#101d35] transition">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="font-semibold text-white text-xs truncate" x-text="item.title"></span>
+                                        <span class="text-[10px] px-1.5 py-0.5 rounded bg-[#18bd8b]/20 text-[#42dfad] shrink-0" x-text="item.group"></span>
+                                    </div>
+                                    <div class="text-[11px] text-slate-300 truncate" x-text="item.meta"></div>
+                                </a>
+                            </template>
+                            <div x-show="q.trim().length >= 2 && results.length === 0" class="px-2 py-3 text-center text-xs text-slate-400">
+                                Aucun résultat trouvé.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Cloche de notifications automatiques --}}
+                <div x-data="{
+                        open: false,
+                        count: 0,
+                        alerts: [],
+                        async load() {
+                            try {
+                                const res = await fetch('{{ route('api.notifications') }}', { headers: { 'Accept': 'application/json' } });
+                                if (res.ok) {
+                                    const data = await res.json();
+                                    this.count = data.count || 0;
+                                    this.alerts = data.alerts || [];
+                                }
+                            } catch {}
+                        }
+                     }"
+                     x-init="load()"
+                     @click.outside="open = false"
+                     class="relative">
+                    <button type="button" @click="open = !open; if (open) load()"
+                            title="Alertes automatiques (stocks, péremptions, dettes)"
+                            class="relative p-2 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 hover:text-white transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                        </svg>
+                        <span x-show="count > 0" x-cloak x-text="count"
+                              class="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center"></span>
+                    </button>
+                    <div x-show="open" x-cloak
+                         class="absolute right-0 mt-2 w-80 rounded-xl bg-[#172b49] border border-white/10 shadow-2xl p-3 z-50 text-xs space-y-2">
+                        <div class="font-bold text-white border-b border-white/10 pb-1.5">Alertes &amp; Notifications</div>
+                        <template x-for="(al, idx) in alerts" :key="idx">
+                            <a :href="al.url"
+                               class="block p-2.5 rounded-lg border transition hover:opacity-90"
+                               :class="al.level === 'danger' ? 'bg-red-500/20 border-red-400/40 text-red-100' : 'bg-amber-500/20 border-amber-400/40 text-amber-100'"
+                               x-text="al.title"></a>
+                        </template>
+                        <div x-show="alerts.length === 0" class="py-3 text-center text-slate-300">
+                            Aucune alerte critique en cours.
+                        </div>
+                    </div>
+                </div>
+
                 @can('sales.create')
                     <a href="{{ route('sales.create') }}"
                        class="inline-flex items-center px-3 py-1.5 rounded-lg bg-[#18bd8b] hover:bg-[#42dfad] text-[#101d35] text-sm font-extrabold uppercase tracking-wide transition whitespace-nowrap">
@@ -243,9 +342,12 @@
                 <div class="text-[11px] uppercase tracking-wider text-[#aab8ca] font-bold px-2">Commercial</div>
                 @can('sales.create')
                     <a href="{{ route('sales.create') }}" class="{{ $dropdownItemClass(request()->routeIs('sales.create')) }}">Nouvelle vente</a>
+                    <a href="{{ route('cash.index') }}" class="{{ $dropdownItemClass(request()->routeIs('cash.*')) }}">Caisse</a>
                 @endcan
                 @can('sales.view')
                     <a href="{{ route('sales.index') }}" class="{{ $dropdownItemClass(request()->routeIs('sales.index', 'sales.show')) }}">Ventes & Factures</a>
+                    <a href="{{ route('quotes.index') }}" class="{{ $dropdownItemClass(request()->routeIs('quotes.*')) }}">Devis & Proforma</a>
+                    <a href="{{ route('orders.index') }}" class="{{ $dropdownItemClass(request()->routeIs('orders.*')) }}">Commandes clients</a>
                 @endcan
                 @can('clients.view')
                     <a href="{{ route('clients.index') }}" class="{{ $dropdownItemClass(request()->routeIs('clients.*')) }}">Clients</a>
@@ -262,12 +364,20 @@
                 <div class="text-[11px] uppercase tracking-wider text-[#aab8ca] font-bold px-2">Catalogue & Stock</div>
                 @can('products.view')
                     <a href="{{ route('products.index') }}" class="{{ $dropdownItemClass(request()->routeIs('products.*')) }}">Produits</a>
+                    <a href="{{ route('tracking.serials') }}" class="{{ $dropdownItemClass(request()->routeIs('tracking.serials*')) }}">N° Série / IMEI</a>
+                    <a href="{{ route('tracking.batches') }}" class="{{ $dropdownItemClass(request()->routeIs('tracking.batches*')) }}">Péremptions</a>
+                    <a href="{{ route('promotions.index') }}" class="{{ $dropdownItemClass(request()->routeIs('promotions.*')) }}">Promotions</a>
                 @endcan
                 @can('categories.view')
                     <a href="{{ route('categories.index') }}" class="{{ $dropdownItemClass(request()->routeIs('categories.*')) }}">Catégories</a>
                 @endcan
                 @can('stock.view')
                     <a href="{{ route('stock.index') }}" class="{{ $dropdownItemClass(request()->routeIs('stock.*')) }}">Mouvements & Stock</a>
+                @endcan
+                @can('stock.adjust')
+                    <a href="{{ route('inventory.index') }}" class="{{ $dropdownItemClass(request()->routeIs('inventory.*')) }}">Inventaire physique</a>
+                    <a href="{{ route('losses.index') }}" class="{{ $dropdownItemClass(request()->routeIs('losses.*')) }}">Pertes & casses</a>
+                    <a href="{{ route('stores.index') }}" class="{{ $dropdownItemClass(request()->routeIs('stores.*')) }}">Multi-magasins</a>
                 @endcan
             </div>
         @endif

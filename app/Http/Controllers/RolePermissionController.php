@@ -37,14 +37,40 @@ class RolePermissionController extends Controller
     {
         $companyId = TenantContext::id();
         $roles = Role::where('company_id', $companyId)
-            ->whereIn('name', self::EDITABLE_ROLES)
+            ->where('name', '!=', 'admin')
             ->with('permissions')
+            ->orderBy('id')
             ->get()
             ->keyBy('name');
 
         $groups = PermissionCatalog::groups();
 
         return view('roles.index', compact('roles', 'groups'));
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $companyId = TenantContext::id();
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:50'],
+        ]);
+
+        $slug = \Illuminate\Support\Str::slug(trim($data['name']), '_');
+        if ($slug === '' || $slug === 'admin' || $slug === 'super_admin') {
+            return back()->with('error', 'Nom de rôle réservé ou invalide.');
+        }
+
+        if (Role::where('company_id', $companyId)->where('name', $slug)->exists()) {
+            return back()->with('error', "Le rôle « {$slug} » existe déjà.");
+        }
+
+        Role::create([
+            'name'       => $slug,
+            'guard_name' => 'web',
+            'company_id' => $companyId,
+        ]);
+
+        return redirect()->route('admin.roles.index')->with('success', "Rôle personnalisé « {$slug} » créé.");
     }
 
     public function update(Request $request): RedirectResponse
@@ -58,16 +84,12 @@ class RolePermissionController extends Controller
             'permissions.*.*' => ['string', Rule::in($catalog)],
         ]);
 
-        foreach (self::EDITABLE_ROLES as $roleName) {
-            $role = Role::where('company_id', $companyId)
-                ->where('name', $roleName)
-                ->first();
+        $editableRoles = Role::where('company_id', $companyId)
+            ->where('name', '!=', 'admin')
+            ->get();
 
-            if (! $role) {
-                continue;
-            }
-
-            $selected = $data['permissions'][$roleName] ?? [];
+        foreach ($editableRoles as $role) {
+            $selected = $data['permissions'][$role->name] ?? [];
 
             // Ajouter automatiquement le droit de consultation nécessaire
             foreach ($selected as $permission) {

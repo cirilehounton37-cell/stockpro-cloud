@@ -29,10 +29,16 @@ class Product extends Model
         'unit',
         'secondary_unit',
         'unit_conversion_rate',
+        'warranty_months',
+        'expiry_date',
+        'secondary_unit_price',
     ];
 
     protected $casts = [
         'unit_conversion_rate' => 'integer',
+        'warranty_months'      => 'integer',
+        'expiry_date'          => 'date',
+        'secondary_unit_price' => 'integer',
     ];
 
     public function category()

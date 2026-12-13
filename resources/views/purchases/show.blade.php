@@ -118,6 +118,70 @@
                             Annuler l'achat
                         </button>
                     </form>
+
+                    {{-- Retour partiel fournisseur --}}
+                    <form method="POST" action="{{ route('purchases.returns.store', $purchase) }}" class="mt-6 pt-5 border-t border-gray-200 space-y-3">
+                        @csrf
+                        <h3 class="text-sm font-bold text-[#101d35]">Retourner des produits au fournisseur</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+                            @foreach ($purchase->items as $item)
+                                @php
+                                    $alreadyRet = $purchase->returns->flatMap->items->where('purchase_item_id', $item->id)->sum('quantity');
+                                    $maxRet = max(0, (int) $item->quantity - (int) $alreadyRet);
+                                @endphp
+                                @if ($maxRet > 0)
+                                    <div class="flex items-center justify-between gap-2 p-2.5 rounded border border-gray-200 bg-gray-50">
+                                        <div>
+                                            <div class="font-medium">{{ $item->product->designation ?? 'Produit' }}</div>
+                                            <div class="text-xs text-gray-500">Max retournable : {{ $maxRet }}</div>
+                                        </div>
+                                        <input type="number" name="items[{{ $item->id }}]" min="0" max="{{ $maxRet }}" value="0"
+                                               class="w-20 rounded-md border-gray-300 text-right text-sm">
+                                    </div>
+                                @endif
+                            @endforeach
+                        </div>
+                        <div class="flex flex-wrap items-end gap-3">
+                            <div class="flex-1 min-w-[220px]">
+                                <label class="block text-xs font-semibold text-gray-700">Motif du retour fournisseur</label>
+                                <input type="text" name="reason" required placeholder="Ex. : Marchandise non conforme"
+                                       class="mt-1 block w-full rounded-md border-gray-300 text-sm">
+                            </div>
+                            <button type="submit" class="px-4 py-2 bg-[#101d35] hover:bg-[#172b49] text-white text-xs font-bold uppercase rounded-md">
+                                Enregistrer retour fournisseur
+                            </button>
+                        </div>
+                    </form>
+                @endif
+
+                @if ($purchase->returns->isNotEmpty())
+                    <div class="mt-6 pt-5 border-t border-gray-200">
+                        <h3 class="text-sm font-bold text-[#101d35] mb-2">Historique des retours fournisseurs</h3>
+                        <table class="min-w-full text-xs">
+                            <thead class="bg-gray-50 text-gray-600 text-left">
+                                <tr>
+                                    <th class="px-3 py-2">Réf.</th>
+                                    <th class="px-3 py-2">Date</th>
+                                    <th class="px-3 py-2">Motif</th>
+                                    <th class="px-3 py-2 text-right">Montant</th>
+                                    <th class="px-3 py-2 text-right">Bon PDF</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y">
+                                @foreach ($purchase->returns as $ret)
+                                    <tr>
+                                        <td class="px-3 py-2 font-medium">{{ $ret->reference }}</td>
+                                        <td class="px-3 py-2">{{ $ret->created_at->format('d/m/Y H:i') }}</td>
+                                        <td class="px-3 py-2">{{ $ret->reason }}</td>
+                                        <td class="px-3 py-2 text-right font-semibold">{{ $fmt($ret->total_amount) }} FCFA</td>
+                                        <td class="px-3 py-2 text-right">
+                                            <a href="{{ route('purchases.returns.pdf', $ret) }}" target="_blank" class="text-emerald-700 hover:underline font-semibold">PDF</a>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
                 @endif
             </div>
 

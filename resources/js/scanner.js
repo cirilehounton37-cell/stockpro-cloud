@@ -62,10 +62,12 @@ export function createWebcamScanner() {
                 throw new Error("Votre navigateur ne prend pas en charge l'accès caméra.");
             }
             const devices = await BrowserCodeReader.listVideoInputDevices();
-            return devices.map((d, idx) => ({
-                deviceId: d.deviceId,
-                label: d.label || `Caméra ${idx + 1}`,
-            }));
+            return devices
+                .filter((d) => d.deviceId !== '')
+                .map((d, idx) => ({
+                    deviceId: d.deviceId,
+                    label: d.label || `Caméra ${idx + 1}`,
+                }));
         },
 
         async start(videoElement, deviceId, onCode) {
@@ -94,6 +96,42 @@ export function createWebcamScanner() {
             });
 
             return controls;
+        },
+
+        async startSmart(videoElement, preferredDeviceId, onCode, onCameras) {
+            let cams = [];
+            try {
+                cams = await this.listCameras();
+            } catch {
+                cams = [];
+            }
+
+            let chosen = preferredDeviceId || '';
+            if (!chosen && cams.length > 0) {
+                const back = cams.find((c) => /back|rear|environment/i.test(c.label));
+                chosen = (back || cams[0]).deviceId;
+            }
+
+            const ctrl = await this.start(videoElement, chosen || undefined, onCode);
+
+            try {
+                const refreshed = await this.listCameras();
+                if (refreshed.length > 0) {
+                    cams = refreshed;
+                    if (!chosen) {
+                        const back = cams.find((c) => /back|rear|environment/i.test(c.label));
+                        chosen = (back || cams[0]).deviceId;
+                    }
+                }
+            } catch {
+                // ignore refresh failure
+            }
+
+            if (typeof onCameras === 'function') {
+                onCameras(cams, chosen);
+            }
+
+            return ctrl;
         },
 
         stop() {

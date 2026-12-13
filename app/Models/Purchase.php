@@ -53,4 +53,9 @@ class Purchase extends Model
     {
         return $this->morphMany(Payment::class, 'payable');
     }
+
+    public function returns(): HasMany
+    {
+        return $this->hasMany(SupplierReturn::class);
+    }
 }
