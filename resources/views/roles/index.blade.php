@@ -5,10 +5,12 @@
 
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex items-center justify-between flex-wrap gap-3">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">Rôles &amp; Droits d'accès personnalisés</h2>
-            <a href="{{ route('admin.users.index') }}" class="text-sm text-gray-600 hover:underline">Retour aux employés</a>
-        </div>
+        <x-module-header title="Rôles &amp; Droits d'accès personnalisés" subtitle="Matrice de permissions par rôle et création de rôles sur mesure" icon="shield-check" color="#64748B">
+            <a href="{{ route('admin.users.index') }}" class="sp-btn-secondary">
+                <x-icon name="arrow-left" class="w-4 h-4" />
+                <span>Employés</span>
+            </a>
+        </x-module-header>
     </x-slot>
 
     <div class="py-6">

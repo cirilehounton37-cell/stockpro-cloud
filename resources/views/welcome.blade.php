@@ -53,14 +53,17 @@
     .section-sub { color: #64748b; max-width: 650px; margin: 0 auto 45px; font-size: 16px; }
     .workflow-box { max-width: 900px; margin: 0 auto; background: #f1f5f9; padding: 35px 25px; border-radius: 20px; display: flex; justify-content: space-around; align-items: center; flex-wrap: wrap; gap: 20px; }
     .step-item { display: flex; flex-direction: column; align-items: center; gap: 12px; font-weight: 700; color: var(--navy); font-size: 18px; }
-    .step-icon { width: 75px; height: 75px; background: #fff; border-radius: 18px; display: flex; align-items: center; justify-content: center; font-size: 34px; box-shadow: 0 10px 25px rgba(0, 0, 0, 0.06); }
-    .step-arrow { font-size: 28px; color: var(--green); font-weight: bold; }
+    .step-icon { width: 75px; height: 75px; background: #fff; border-radius: 18px; display: flex; align-items: center; justify-content: center; box-shadow: 0 10px 25px rgba(0, 0, 0, 0.06); }
+    .step-icon svg { width: 34px; height: 34px; }
+    .step-arrow { color: var(--green); display: flex; align-items: center; }
+    .step-arrow svg { width: 26px; height: 26px; }
 
     .features-section { padding: 70px 6%; max-width: 1200px; margin: 0 auto; }
     .features-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
     .feat-card { background: #fff; padding: 28px; border-radius: 16px; border: 1px solid #e2e8f0; transition: transform 0.25s, box-shadow 0.25s; }
     .feat-card:hover { transform: translateY(-4px); box-shadow: 0 14px 30px rgba(16, 29, 53, 0.07); }
-    .feat-icon { font-size: 32px; margin-bottom: 14px; display: inline-block; }
+    .feat-icon-box { width: 48px; height: 48px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 14px; }
+    .feat-icon-box svg { width: 24px; height: 24px; }
     .feat-card h3 { font-size: 19px; color: var(--navy); margin-bottom: 8px; }
     .feat-card p { font-size: 14.5px; color: #64748b; line-height: 1.6; }
 
@@ -168,10 +171,10 @@
         <span class="mockup-badge">STOCKPRO CLOUD • Aperçu plateforme</span>
       </div>
       <div class="mockup-grid">
-        <div class="stat-box"><span>Catalogue &amp; Codes-barres</span><h3>Stocks en temps réel</h3></div>
-        <div class="stat-box"><span>Caisse &amp; Mobile Money</span><h3>MTN • Moov • Celtiis</h3></div>
-        <div class="stat-box"><span>Dettes, Achats &amp; Dépenses</span><h3>Suivi financier XOF</h3></div>
-        <div class="stat-box"><span>Factures PDF &amp; Exports</span><h3>Rapports multi-périodes</h3></div>
+        <div class="stat-box" style="border-top: 3px solid #8B5CF6;"><span>Catalogue &amp; Codes-barres</span><h3 style="color:#C4B5FD;">Stocks en temps réel</h3></div>
+        <div class="stat-box" style="border-top: 3px solid #EC4899;"><span>Caisse &amp; Mobile Money</span><h3 style="color:#F9A8D4;">MTN • Moov • Celtiis</h3></div>
+        <div class="stat-box" style="border-top: 3px solid #F97316;"><span>Dettes, Achats &amp; Dépenses</span><h3 style="color:#FDBA74;">Suivi financier XOF</h3></div>
+        <div class="stat-box" style="border-top: 3px solid #06B6D4;"><span>Factures PDF &amp; Exports</span><h3 style="color:#67E8F9;">Rapports multi-périodes</h3></div>
       </div>
     </div>
   </section>
@@ -180,11 +183,11 @@
     <h2 class="section-title">Réassorts sans faille</h2>
     <p class="section-sub">Ne tombez jamais en rupture de stock grâce au suivi automatique des commandes fournisseurs et des entrées en magasin.</p>
     <div class="workflow-box">
-      <div class="step-item"><div class="step-icon">🚚</div><span>Réassort</span></div>
-      <div class="step-arrow">➔</div>
-      <div class="step-item"><div class="step-icon">🛡️</div><span>Contrôle qualité</span></div>
-      <div class="step-arrow">➔</div>
-      <div class="step-item"><div class="step-icon">📦</div><span>Stockage</span></div>
+      <div class="step-item"><div class="step-icon" style="color:#F97316;"><x-icon name="truck" /></div><span>Réassort</span></div>
+      <div class="step-arrow"><x-icon name="arrow-right" /></div>
+      <div class="step-item"><div class="step-icon" style="color:#2563EB;"><x-icon name="shield-check" /></div><span>Contrôle qualité</span></div>
+      <div class="step-arrow"><x-icon name="arrow-right" /></div>
+      <div class="step-item"><div class="step-icon" style="color:#06B6D4;"><x-icon name="warehouse" /></div><span>Stockage</span></div>
     </div>
   </section>
 
@@ -192,12 +195,12 @@
     <h2 class="section-title" style="text-align: center;">Toutes des fonctionnalités bien pensées</h2>
     <p class="section-sub" style="text-align: center;">Tout ce dont vous avez besoin pour piloter votre commerce, boutique informatique, téléphonie ou entrepôt au quotidien.</p>
     <div class="features-grid">
-      <div class="feat-card"><span class="feat-icon">📦</span><h3>Gestion des produits</h3><p>Ajoutez vos articles avec photos, codes-barres, prix d'achat, prix de vente et seuils d'alerte.</p></div>
-      <div class="feat-card"><span class="feat-icon">💰</span><h3>Suivi des ventes</h3><p>Enregistrez vos ventes au comptoir rapidement (Espèces, MTN MoMo, Moov, Celtiis, Crédit) et mettez à jour votre stock automatiquement.</p></div>
-      <div class="feat-card"><span class="feat-icon">🧾</span><h3>Facturation instantanée</h3><p>Générez et imprimez des factures, reçus de paiement, bons d'entrée/sortie et relevés en PDF en un clic.</p></div>
-      <div class="feat-card"><span class="feat-icon">📊</span><h3>Statistiques en temps réel</h3><p>Suivez votre chiffre d'affaires, vos dépenses, vos bénéfices nets et vos produits les plus vendus jour après jour.</p></div>
-      <div class="feat-card"><span class="feat-icon">🔍</span><h3>Traçabilité complète</h3><p>Conservez l'historique exact de chaque mouvement : entrées, sorties, retours, inventaires et journal d'activité.</p></div>
-      <div class="feat-card"><span class="feat-icon">☁️</span><h3>Plateforme Cloud SaaS</h3><p>Chaque entreprise dispose de son espace isolé et sécurisé, accessible depuis ordinateur, tablette ou smartphone.</p></div>
+      <div class="feat-card"><span class="feat-icon-box" style="background:rgba(139,92,246,0.12);color:#8B5CF6;"><x-icon name="package" /></span><h3>Gestion des produits</h3><p>Ajoutez vos articles avec photos, codes-barres, prix d'achat, prix de vente et seuils d'alerte.</p></div>
+      <div class="feat-card"><span class="feat-icon-box" style="background:rgba(236,72,153,0.12);color:#EC4899;"><x-icon name="shopping-cart" /></span><h3>Suivi des ventes</h3><p>Enregistrez vos ventes au comptoir rapidement (Espèces, MTN MoMo, Moov, Celtiis, Crédit) et mettez à jour votre stock automatiquement.</p></div>
+      <div class="feat-card"><span class="feat-icon-box" style="background:rgba(249,115,22,0.12);color:#F97316;"><x-icon name="receipt" /></span><h3>Facturation instantanée</h3><p>Générez et imprimez des factures, reçus de paiement, bons d'entrée/sortie et relevés en PDF en un clic.</p></div>
+      <div class="feat-card"><span class="feat-icon-box" style="background:rgba(99,102,241,0.12);color:#6366F1;"><x-icon name="chart-no-axes-combined" /></span><h3>Statistiques en temps réel</h3><p>Suivez votre chiffre d'affaires, vos dépenses, vos bénéfices nets et vos produits les plus vendus jour après jour.</p></div>
+      <div class="feat-card"><span class="feat-icon-box" style="background:rgba(6,182,212,0.12);color:#06B6D4;"><x-icon name="history" /></span><h3>Traçabilité complète</h3><p>Conservez l'historique exact de chaque mouvement : entrées, sorties, retours, inventaires et journal d'activité.</p></div>
+      <div class="feat-card"><span class="feat-icon-box" style="background:rgba(16,185,129,0.12);color:#10B981;"><x-icon name="cloud" /></span><h3>Plateforme Cloud SaaS</h3><p>Chaque entreprise dispose de son espace isolé et sécurisé, accessible depuis ordinateur, tablette ou smartphone.</p></div>
     </div>
   </section>
 

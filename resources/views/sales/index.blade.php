@@ -13,21 +13,22 @@
 
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">Historique des ventes</h2>
-            <div class="flex items-center gap-2">
-                @can('sales.create')
-                    <a href="{{ route('imports.index') }}"
-                       class="inline-flex items-center px-3.5 py-2 bg-[#101d35] text-white text-xs font-semibold uppercase rounded-md hover:bg-[#172b49]">
-                        Importer Excel
-                    </a>
-                @endcan
-                <a href="{{ route('sales.create') }}"
-                   class="inline-flex items-center px-4 py-2 bg-[#18bd8b] text-[#101d35] text-xs font-bold uppercase rounded-md hover:bg-[#42dfad]">
-                    Nouvelle vente
+        <x-module-header title="Historique des ventes" subtitle="Factures, paiements et suivi des encaissements" icon="receipt" color="#EC4899">
+            @can('sales.create')
+                <a href="{{ route('imports.index') }}" class="sp-btn-secondary">
+                    <x-icon name="file-spreadsheet" class="w-4 h-4 text-[#10B981]" />
+                    <span>Importer Excel</span>
                 </a>
-            </div>
-        </div>
+                <a href="{{ route('sales.create', ['scan' => 'camera']) }}" class="sp-btn-violet">
+                    <x-icon name="scan-barcode" class="w-4 h-4" />
+                    <span>Scanner</span>
+                </a>
+                <a href="{{ route('sales.create') }}" class="sp-btn-primary">
+                    <x-icon name="plus-circle" class="w-4 h-4" />
+                    <span>Nouvelle vente</span>
+                </a>
+            @endcan
+        </x-module-header>
     </x-slot>
 
     <div class="py-6">
@@ -114,7 +115,10 @@
                                 </td>
                                 <td class="px-4 py-3">{{ $methodLabel }}</td>
                                 <td class="px-4 py-3 text-right whitespace-nowrap">
-                                    <a href="{{ route('sales.show', $sale) }}" class="text-blue-600 hover:underline">Voir</a>
+                                    <a href="{{ route('sales.show', $sale) }}" class="inline-flex items-center gap-1 text-[#2563EB] font-semibold hover:underline">
+                                        <x-icon name="eye" class="w-4 h-4" />
+                                        <span>Voir</span>
+                                    </a>
                                 </td>
                             </tr>
                         @empty

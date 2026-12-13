@@ -1,9 +1,11 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex items-center justify-between flex-wrap gap-3">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">Inventaire physique multi-produits</h2>
-            <a href="{{ route('stock.index') }}" class="text-sm text-gray-600 hover:underline">← Retour aux mouvements</a>
-        </div>
+        <x-module-header title="Inventaire physique multi-produits" subtitle="Comptage complet ou par catégorie et procès-verbal PDF" icon="clipboard-list" color="#06B6D4">
+            <a href="{{ route('stock.index') }}" class="sp-btn-secondary">
+                <x-icon name="arrow-left" class="w-4 h-4" />
+                <span>Mouvements</span>
+            </a>
+        </x-module-header>
     </x-slot>
 
     <div class="py-6">

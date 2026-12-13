@@ -1,12 +1,11 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex items-center justify-between">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">Historique des achats</h2>
-            <a href="{{ route('purchases.create') }}"
-               class="inline-flex items-center px-4 py-2 bg-gray-800 text-white text-xs font-semibold uppercase rounded-md hover:bg-gray-700">
-                Nouvel achat
+        <x-module-header title="Historique des achats &amp; approvisionnements" subtitle="Réceptions, bons de commande et règlements fournisseurs" icon="truck" color="#F97316">
+            <a href="{{ route('purchases.create') }}" class="sp-btn-orange">
+                <x-icon name="plus-circle" class="w-4 h-4" />
+                <span>Nouvel achat</span>
             </a>
-        </div>
+        </x-module-header>
     </x-slot>
 
     <div class="py-6">
@@ -79,13 +78,17 @@
                                 </td>
                                 <td class="px-4 py-3">
                                     @if ($purchase->status === 'received')
-                                        <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">Reçu</span>
+                                        <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-emerald-100 text-emerald-800">Reçu</span>
+                                    @elseif ($purchase->status === 'ordered')
+                                        <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-amber-100 text-amber-800">Bon de commande</span>
                                     @else
                                         <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800">Annulé</span>
                                     @endif
                                 </td>
                                 <td class="px-4 py-3 text-right whitespace-nowrap">
-                                    <a href="{{ route('purchases.show', $purchase) }}" class="text-blue-600 hover:underline">Voir</a>
+                                    <a href="{{ route('purchases.show', $purchase) }}" class="inline-flex items-center gap-1 text-[#2563EB] font-semibold hover:underline">
+                                        <x-icon name="eye" class="w-4 h-4" /><span>Voir</span>
+                                    </a>
                                 </td>
                             </tr>
                         @empty

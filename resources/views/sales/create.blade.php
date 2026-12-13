@@ -1,6 +1,11 @@
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">Nouvelle vente</h2>
+        <x-module-header title="Nouvelle vente (Caisse / POS)" subtitle="Scanner caméra, lecteur USB/Bluetooth et encaissement rapide" icon="shopping-cart" color="#EC4899">
+            <a href="{{ route('sales.index') }}" class="sp-btn-secondary">
+                <x-icon name="arrow-left" class="w-4 h-4" />
+                <span>Historique</span>
+            </a>
+        </x-module-header>
     </x-slot>
 
     <style>[x-cloak] { display: none !important; }</style>

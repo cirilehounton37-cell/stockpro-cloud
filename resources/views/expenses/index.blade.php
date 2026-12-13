@@ -13,15 +13,14 @@
 
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex items-center justify-between flex-wrap gap-3">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">Dépenses de l'entreprise</h2>
+        <x-module-header title="Dépenses de l'entreprise" subtitle="Frais généraux, justificatifs et impact sur le bénéfice net" icon="wallet" color="#15803D">
             @can('expenses.manage')
-                <a href="{{ route('expenses.create') }}"
-                   class="inline-flex items-center px-4 py-2 bg-[#101d35] text-white text-xs font-semibold uppercase rounded-md hover:bg-[#172b49]">
-                    Nouvelle dépense
+                <a href="{{ route('expenses.create') }}" class="sp-btn-primary">
+                    <x-icon name="plus-circle" class="w-4 h-4" />
+                    <span>Nouvelle dépense</span>
                 </a>
             @endcan
-        </div>
+        </x-module-header>
     </x-slot>
 
     <div class="py-6">
@@ -101,14 +100,18 @@
                                 <td class="px-4 py-3">{{ $methodLabels[$expense->payment_method] ?? $expense->payment_method }}</td>
                                 <td class="px-4 py-3 text-xs text-gray-600">{{ $expense->user->name ?? '—' }}</td>
                                 <td class="px-4 py-3 text-right font-bold text-red-700 whitespace-nowrap">{{ $fmt($expense->amount) }} FCFA</td>
-                                <td class="px-4 py-3 text-right whitespace-nowrap space-x-2">
+                                <td class="px-4 py-3 text-right whitespace-nowrap space-x-3">
                                     @can('expenses.manage')
-                                        <a href="{{ route('expenses.edit', $expense) }}" class="text-blue-600 hover:underline">Modifier</a>
+                                        <a href="{{ route('expenses.edit', $expense) }}" class="inline-flex items-center gap-1 text-[#F97316] font-semibold hover:underline">
+                                            <x-icon name="pencil" class="w-3.5 h-3.5" /><span>Modifier</span>
+                                        </a>
                                         <form method="POST" action="{{ route('expenses.destroy', $expense) }}" class="inline"
                                               onsubmit="return confirm('Supprimer cette dépense ?');">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="text-red-600 hover:underline">Supprimer</button>
+                                            <button type="submit" class="inline-flex items-center gap-1 text-[#EF4444] font-semibold hover:underline">
+                                                <x-icon name="trash-2" class="w-3.5 h-3.5" /><span>Supprimer</span>
+                                            </button>
                                         </form>
                                     @endcan
                                 </td>

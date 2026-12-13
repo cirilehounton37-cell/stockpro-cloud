@@ -4,13 +4,12 @@
 
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex items-center justify-between flex-wrap gap-3">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">Devis &amp; Factures Proforma</h2>
-            <a href="{{ route('quotes.create') }}"
-               class="inline-flex items-center px-4 py-2 bg-[#18bd8b] hover:bg-[#42dfad] text-[#101d35] rounded-md font-bold text-xs uppercase tracking-widest">
-                + Nouveau devis
+        <x-module-header title="Devis &amp; Factures Proforma" subtitle="Édition de devis PDF et conversion en facture de vente" icon="file-text" color="#6366F1">
+            <a href="{{ route('quotes.create') }}" class="sp-btn-primary">
+                <x-icon name="plus-circle" class="w-4 h-4" />
+                <span>Nouveau devis</span>
             </a>
-        </div>
+        </x-module-header>
     </x-slot>
 
     <div class="py-6">

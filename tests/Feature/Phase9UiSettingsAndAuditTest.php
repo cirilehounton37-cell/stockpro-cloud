@@ -43,14 +43,15 @@ class Phase9UiSettingsAndAuditTest extends TestCase
     {
         [$company, $admin] = $this->createCompanyAdmin();
 
-        foreach (['/dashboard', '/reports', '/debts', '/expenses', '/settings', '/audit'] as $uri) {
+        foreach (['/dashboard', '/reports', '/debts', '/expenses', '/settings', '/audit', '/products', '/sales', '/purchases', '/clients', '/suppliers', '/cash', '/inventory', '/stores'] as $uri) {
             $response = $this->actingAs($admin)->get($uri);
             $response->assertOk();
-            $response->assertSee('bg-[#101d35]', false);
-            $response->assertSee('bg-[#18bd8b]', false);
-            $response->assertSee('Dettes & Crédits', false);
+            $response->assertSee('bg-[#14213D]', false);
+            $response->assertSee('bg-[#10B981]', false);
+            $response->assertSee('<svg aria-hidden="true"', false);
+            $response->assertSee('Dettes & Crédits');
             $response->assertSee('Dépenses');
-            $response->assertSee('Rapports & Exports', false);
+            $response->assertSee('Rapports & Exports');
             $response->assertSee("Journal d'activité", false);
         }
     }

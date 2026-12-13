@@ -1,20 +1,19 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex items-center justify-between flex-wrap gap-3">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">Rapports &amp; Statistiques</h2>
+        <x-module-header title="Rapports &amp; Statistiques avancées" subtitle="Analyses des marges, rentabilité, prévisions de réassort et exports" icon="chart-no-axes-combined" color="#6366F1">
             @can('reports.export')
-                <div class="flex items-center gap-2">
-                    <a href="{{ route('reports.export-pdf', ['type' => $type, 'period' => $period, 'date_from' => $dateFrom, 'date_to' => $dateTo]) }}"
-                       class="inline-flex items-center px-4 py-2 bg-[#101d35] text-white text-xs font-semibold uppercase rounded-md hover:bg-[#172b49]">
-                        Exporter PDF
-                    </a>
-                    <a href="{{ route('reports.export-excel', ['type' => $type, 'period' => $period, 'date_from' => $dateFrom, 'date_to' => $dateTo]) }}"
-                       class="inline-flex items-center px-4 py-2 bg-[#18bd8b] text-[#101d35] text-xs font-bold uppercase rounded-md hover:bg-[#42dfad]">
-                        Exporter Excel (.xlsx)
-                    </a>
-                </div>
+                <a href="{{ route('reports.export-pdf', ['type' => $type, 'period' => $period, 'date_from' => $dateFrom, 'date_to' => $dateTo]) }}"
+                   class="sp-btn-indigo">
+                    <x-icon name="printer" class="w-4 h-4" />
+                    <span>Exporter PDF</span>
+                </a>
+                <a href="{{ route('reports.export-excel', ['type' => $type, 'period' => $period, 'date_from' => $dateFrom, 'date_to' => $dateTo]) }}"
+                   class="sp-btn-primary">
+                    <x-icon name="download" class="w-4 h-4" />
+                    <span>Exporter Excel (.xlsx)</span>
+                </a>
             @endcan
-        </div>
+        </x-module-header>
     </x-slot>
 
     <div class="py-6">
@@ -24,8 +23,9 @@
             <div class="flex flex-wrap gap-2">
                 @foreach ($types as $key => $label)
                     <a href="{{ route('reports.index', ['type' => $key, 'period' => $period, 'date_from' => $dateFrom, 'date_to' => $dateTo]) }}"
-                       class="px-3.5 py-2 rounded-lg text-xs font-semibold transition {{ $type === $key ? 'bg-[#101d35] text-white shadow' : 'bg-white text-gray-700 border border-gray-200 hover:border-[#18bd8b]' }}">
-                        {{ $label }}
+                       class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition {{ $type === $key ? 'bg-[#6366F1] text-white shadow' : 'bg-white text-slate-700 border border-slate-200 hover:border-[#6366F1]' }}">
+                        <x-icon name="chart-no-axes-combined" class="w-3.5 h-3.5 {{ $type === $key ? 'text-white' : 'text-[#6366F1]' }}" />
+                        <span>{{ $label }}</span>
                     </a>
                 @endforeach
             </div>

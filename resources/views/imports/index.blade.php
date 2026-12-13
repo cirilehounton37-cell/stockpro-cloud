@@ -1,27 +1,19 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div>
-                <h1 class="text-xl sm:text-2xl font-bold text-[#101d35]">Importer depuis Excel (.xlsx / .xls / .csv)</h1>
-                <p class="text-sm text-slate-500">
-                    Chargez vos fichiers Excel existants pour afficher directement vos clients et ventes dans STOCKPRO CLOUD.
-                </p>
-            </div>
-            <div class="flex flex-wrap items-center gap-2">
-                @can('clients.view')
-                    <a href="{{ route('clients.index') }}"
-                       class="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold uppercase tracking-wide transition">
-                        Voir les clients
-                    </a>
-                @endcan
-                @can('sales.view')
-                    <a href="{{ route('sales.index') }}"
-                       class="px-3.5 py-2 rounded-lg bg-[#101d35] hover:bg-[#172b49] text-white text-xs font-semibold uppercase tracking-wide transition">
-                        Voir les ventes
-                    </a>
-                @endcan
-            </div>
-        </div>
+        <x-module-header title="Importer depuis Excel (.xlsx / .xls / .csv)" subtitle="Chargez vos produits, clients et ventes dans STOCKPRO CLOUD" icon="file-spreadsheet" color="#10B981">
+            @can('clients.view')
+                <a href="{{ route('clients.index') }}" class="sp-btn-secondary">
+                    <x-icon name="users" class="w-4 h-4 text-[#06B6D4]" />
+                    <span>Voir clients</span>
+                </a>
+            @endcan
+            @can('sales.view')
+                <a href="{{ route('sales.index') }}" class="sp-btn-dark">
+                    <x-icon name="receipt" class="w-4 h-4 text-[#EC4899]" />
+                    <span>Voir ventes</span>
+                </a>
+            @endcan
+        </x-module-header>
     </x-slot>
 
     <div class="w-full p-4 sm:p-6 lg:p-8 space-y-6">

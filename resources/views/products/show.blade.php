@@ -12,18 +12,18 @@
 
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex items-center justify-between flex-wrap gap-3">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">{{ $product->designation }}</h2>
-            <div class="flex items-center gap-3">
-                <a href="{{ route('products.index') }}" class="text-sm text-gray-600 hover:underline">← Retour aux produits</a>
-                @can('products.manage')
-                    <a href="{{ route('products.edit', $product) }}"
-                       class="inline-flex items-center px-4 py-2 bg-[#101d35] text-white text-xs font-semibold uppercase rounded-md hover:bg-[#172b49]">
-                        Modifier
-                    </a>
-                @endcan
-            </div>
-        </div>
+        <x-module-header :title="$product->designation" subtitle="Fiche produit, code-barres, étiquettes et historique des mouvements" icon="package" color="#8B5CF6">
+            <a href="{{ route('products.index') }}" class="sp-btn-secondary">
+                <x-icon name="arrow-left" class="w-4 h-4" />
+                <span>Produits</span>
+            </a>
+            @can('products.manage')
+                <a href="{{ route('products.edit', $product) }}" class="sp-btn-orange">
+                    <x-icon name="pencil" class="w-4 h-4" />
+                    <span>Modifier</span>
+                </a>
+            @endcan
+        </x-module-header>
     </x-slot>
 
     <div class="py-6">

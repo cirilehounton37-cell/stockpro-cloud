@@ -1,11 +1,6 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-            <div>
-                <h1 class="text-xl sm:text-2xl font-bold text-[#101d35]">Journal d'activité de l'entreprise</h1>
-                <p class="text-sm text-slate-500">Historique complet des actions sensibles et opérations effectuées dans votre espace.</p>
-            </div>
-        </div>
+        <x-module-header title="Journal d'activité de l'entreprise" subtitle="Historique complet des actions sensibles et opérations effectuées" icon="history" color="#64748B" />
     </x-slot>
 
     <div class="w-full p-4 sm:p-6 lg:p-8 space-y-6">

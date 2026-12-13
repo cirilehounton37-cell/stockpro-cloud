@@ -1,12 +1,11 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex items-center justify-between flex-wrap gap-3">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">Fournisseurs</h2>
-            <a href="{{ route('suppliers.create') }}"
-               class="inline-flex items-center px-4 py-2 bg-[#101d35] text-white text-xs font-semibold uppercase rounded-md hover:bg-[#172b49]">
-                Nouveau fournisseur
+        <x-module-header title="Fournisseurs" subtitle="Partenaires d'approvisionnement et suivi des dettes" icon="factory" color="#EAB308">
+            <a href="{{ route('suppliers.create') }}" class="sp-btn-primary">
+                <x-icon name="plus-circle" class="w-4 h-4" />
+                <span>Nouveau fournisseur</span>
             </a>
-        </div>
+        </x-module-header>
     </x-slot>
 
     <div class="py-6">
@@ -70,14 +69,20 @@
                                 <td class="px-4 py-3 text-right whitespace-nowrap font-semibold {{ $debt > 0 ? 'text-red-600' : 'text-emerald-700' }}">
                                     {{ number_format($debt, 0, ',', ' ') }} FCFA
                                 </td>
-                                <td class="px-4 py-3 text-right whitespace-nowrap space-x-2">
-                                    <a href="{{ route('suppliers.show', $supplier) }}" class="text-gray-700 hover:underline">Fiche</a>
-                                    <a href="{{ route('suppliers.edit', $supplier) }}" class="text-blue-600 hover:underline">Modifier</a>
+                                <td class="px-4 py-3 text-right whitespace-nowrap space-x-3">
+                                    <a href="{{ route('suppliers.show', $supplier) }}" class="inline-flex items-center gap-1 text-[#2563EB] font-semibold hover:underline">
+                                        <x-icon name="eye" class="w-3.5 h-3.5" /><span>Fiche</span>
+                                    </a>
+                                    <a href="{{ route('suppliers.edit', $supplier) }}" class="inline-flex items-center gap-1 text-[#F97316] font-semibold hover:underline">
+                                        <x-icon name="pencil" class="w-3.5 h-3.5" /><span>Modifier</span>
+                                    </a>
                                     <form method="POST" action="{{ route('suppliers.destroy', $supplier) }}" class="inline"
                                           onsubmit="return confirm('Supprimer ce fournisseur ?');">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit" class="text-red-600 hover:underline">Supprimer</button>
+                                        <button type="submit" class="inline-flex items-center gap-1 text-[#EF4444] font-semibold hover:underline">
+                                            <x-icon name="trash-2" class="w-3.5 h-3.5" /><span>Supprimer</span>
+                                        </button>
                                     </form>
                                 </td>
                             </tr>

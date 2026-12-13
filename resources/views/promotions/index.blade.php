@@ -1,9 +1,11 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex items-center justify-between flex-wrap gap-3">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">Promotions automatiques</h2>
-            <a href="{{ route('sales.create') }}" class="text-sm text-gray-600 hover:underline">Aller à la caisse →</a>
-        </div>
+        <x-module-header title="Promotions automatiques" subtitle="Règles de remises appliquées automatiquement en caisse" icon="badge-percent" color="#EC4899">
+            <a href="{{ route('sales.create') }}" class="sp-btn-primary">
+                <x-icon name="shopping-cart" class="w-4 h-4" />
+                <span>Ouvrir la caisse</span>
+            </a>
+        </x-module-header>
     </x-slot>
 
     <div class="py-6">

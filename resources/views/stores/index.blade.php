@@ -1,9 +1,11 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex items-center justify-between flex-wrap gap-3">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">Multi-magasins &amp; Transferts de stock</h2>
-            <a href="{{ route('stock.index') }}" class="text-sm text-gray-600 hover:underline">← Retour au stock</a>
-        </div>
+        <x-module-header title="Multi-magasins &amp; Transferts de stock" subtitle="Gestion des dépôts et bons de transfert PDF" icon="store" color="#06B6D4">
+            <a href="{{ route('stock.index') }}" class="sp-btn-secondary">
+                <x-icon name="arrow-left" class="w-4 h-4" />
+                <span>Stock</span>
+            </a>
+        </x-module-header>
     </x-slot>
 
     <div class="py-6">

@@ -4,10 +4,12 @@
 
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex items-center justify-between flex-wrap gap-3">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">Pertes, casses &amp; produits endommagés</h2>
-            <a href="{{ route('stock.index') }}" class="text-sm text-gray-600 hover:underline">← Retour au stock</a>
-        </div>
+        <x-module-header title="Pertes, casses &amp; produits endommagés" subtitle="Suivi des pertes physiques et impact sur le bénéfice net" icon="alert-triangle" color="#EF4444">
+            <a href="{{ route('stock.index') }}" class="sp-btn-secondary">
+                <x-icon name="arrow-left" class="w-4 h-4" />
+                <span>Stock</span>
+            </a>
+        </x-module-header>
     </x-slot>
 
     <div class="py-6">

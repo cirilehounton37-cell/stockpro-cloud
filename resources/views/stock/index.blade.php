@@ -8,13 +8,18 @@
 
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex items-center justify-between">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">Mouvements de stock</h2>
-            <a href="{{ route('stock.adjust') }}"
-               class="inline-flex items-center px-4 py-2 bg-gray-800 text-white text-xs font-semibold uppercase rounded-md hover:bg-gray-700">
-                Inventaire (corriger le stock)
-            </a>
-        </div>
+        <x-module-header title="Mouvements &amp; Valorisation du stock" subtitle="Entrées, sorties, ajustements et bons de mouvement PDF" icon="warehouse" color="#06B6D4">
+            @can('stock.adjust')
+                <a href="{{ route('inventory.index') }}" class="sp-btn-secondary">
+                    <x-icon name="clipboard-list" class="w-4 h-4 text-[#06B6D4]" />
+                    <span>Inventaire complet</span>
+                </a>
+                <a href="{{ route('stock.adjust') }}" class="sp-btn-dark">
+                    <x-icon name="pencil" class="w-4 h-4 text-[#F97316]" />
+                    <span>Ajuster un produit</span>
+                </a>
+            @endcan
+        </x-module-header>
     </x-slot>
 
     <div class="py-6">
@@ -28,21 +33,21 @@
 
             @if (isset($valuation))
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <div class="bg-white rounded-lg shadow-sm p-4 border border-gray-200">
-                        <div class="text-xs text-gray-500 uppercase">Produits actifs</div>
-                        <div class="mt-1 text-2xl font-bold text-[#101d35]">{{ number_format($valuation['total_products'], 0, ',', ' ') }}</div>
+                    <div class="bg-white rounded-xl shadow-sm p-4 border border-slate-200 border-l-4 border-l-[#8B5CF6]">
+                        <div class="flex items-center justify-between"><span class="text-xs text-slate-500 uppercase font-semibold">Produits actifs</span><x-icon name="package" class="w-4 h-4 text-[#8B5CF6]" /></div>
+                        <div class="mt-1 text-2xl font-extrabold text-[#14213D]">{{ number_format($valuation['total_products'], 0, ',', ' ') }}</div>
                     </div>
-                    <div class="bg-white rounded-lg shadow-sm p-4 border border-gray-200">
-                        <div class="text-xs text-gray-500 uppercase">Unités en stock</div>
-                        <div class="mt-1 text-2xl font-bold text-[#101d35]">{{ number_format($valuation['total_units'], 0, ',', ' ') }}</div>
+                    <div class="bg-white rounded-xl shadow-sm p-4 border border-slate-200 border-l-4 border-l-[#06B6D4]">
+                        <div class="flex items-center justify-between"><span class="text-xs text-slate-500 uppercase font-semibold">Unités en stock</span><x-icon name="layers" class="w-4 h-4 text-[#06B6D4]" /></div>
+                        <div class="mt-1 text-2xl font-extrabold text-[#06B6D4]">{{ number_format($valuation['total_units'], 0, ',', ' ') }}</div>
                     </div>
-                    <div class="bg-white rounded-lg shadow-sm p-4 border border-gray-200">
-                        <div class="text-xs text-gray-500 uppercase">Valeur stock (achat)</div>
-                        <div class="mt-1 text-2xl font-bold text-[#101d35]">{{ number_format($valuation['cost_value'], 0, ',', ' ') }} FCFA</div>
+                    <div class="bg-white rounded-xl shadow-sm p-4 border border-slate-200 border-l-4 border-l-[#2563EB]">
+                        <div class="flex items-center justify-between"><span class="text-xs text-slate-500 uppercase font-semibold">Valeur stock (achat)</span><x-icon name="wallet" class="w-4 h-4 text-[#2563EB]" /></div>
+                        <div class="mt-1 text-2xl font-extrabold text-[#14213D]">{{ number_format($valuation['cost_value'], 0, ',', ' ') }} FCFA</div>
                     </div>
-                    <div class="bg-white rounded-lg shadow-sm p-4 border border-gray-200">
-                        <div class="text-xs text-gray-500 uppercase">Valeur stock (vente)</div>
-                        <div class="mt-1 text-2xl font-bold text-[#18bd8b]">{{ number_format($valuation['sale_value'], 0, ',', ' ') }} FCFA</div>
+                    <div class="bg-white rounded-xl shadow-sm p-4 border border-slate-200 border-l-4 border-l-[#10B981]">
+                        <div class="flex items-center justify-between"><span class="text-xs text-slate-500 uppercase font-semibold">Valeur stock (vente)</span><x-icon name="trending-up" class="w-4 h-4 text-[#10B981]" /></div>
+                        <div class="mt-1 text-2xl font-extrabold text-[#10B981]">{{ number_format($valuation['sale_value'], 0, ',', ' ') }} FCFA</div>
                     </div>
                 </div>
             @endif

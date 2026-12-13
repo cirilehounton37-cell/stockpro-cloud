@@ -4,19 +4,16 @@
 
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex items-center justify-between flex-wrap gap-3">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">Employés &amp; Utilisateurs</h2>
-            <div class="flex items-center gap-3">
-                <a href="{{ route('admin.roles.index') }}"
-                   class="inline-flex items-center px-4 py-2 bg-white border border-gray-300 text-gray-700 text-xs font-semibold uppercase rounded-md hover:bg-gray-50">
-                    Rôles &amp; Droits d'accès
-                </a>
-                <a href="{{ route('admin.users.create') }}"
-                   class="inline-flex items-center px-4 py-2 bg-[#18bd8b] text-[#101d35] text-xs font-bold uppercase rounded-md hover:bg-[#42dfad]">
-                    + Nouvel employé
-                </a>
-            </div>
-        </div>
+        <x-module-header title="Employés &amp; Utilisateurs" subtitle="Comptes d'accès, postes RH, permissions et performances" icon="users" color="#64748B">
+            <a href="{{ route('admin.roles.index') }}" class="sp-btn-secondary">
+                <x-icon name="shield-check" class="w-4 h-4 text-[#64748B]" />
+                <span>Rôles &amp; Droits</span>
+            </a>
+            <a href="{{ route('admin.users.create') }}" class="sp-btn-primary">
+                <x-icon name="plus-circle" class="w-4 h-4" />
+                <span>Nouvel employé</span>
+            </a>
+        </x-module-header>
     </x-slot>
 
     <div class="py-6">
@@ -63,13 +60,17 @@
                                         {{ $user->is_active ? 'Actif' : 'Désactivé' }}
                                     </span>
                                 </td>
-                                <td class="px-4 py-3 text-right whitespace-nowrap">
-                                    <a href="{{ route('admin.users.edit', $user) }}" class="text-blue-600 hover:underline">Modifier</a>
+                                <td class="px-4 py-3 text-right whitespace-nowrap space-x-3">
+                                    <a href="{{ route('admin.users.edit', $user) }}" class="inline-flex items-center gap-1 text-[#F97316] font-semibold hover:underline">
+                                        <x-icon name="pencil" class="w-3.5 h-3.5" /><span>Modifier</span>
+                                    </a>
                                     <form method="POST" action="{{ route('admin.users.destroy', $user) }}" class="inline"
                                           onsubmit="return confirm('Supprimer cet employé ?');">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit" class="ml-3 text-red-600 hover:underline">Supprimer</button>
+                                        <button type="submit" class="inline-flex items-center gap-1 text-[#EF4444] font-semibold hover:underline">
+                                            <x-icon name="trash-2" class="w-3.5 h-3.5" /><span>Supprimer</span>
+                                        </button>
                                     </form>
                                 </td>
                             </tr>

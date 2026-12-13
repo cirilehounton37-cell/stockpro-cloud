@@ -1,14 +1,13 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex items-center justify-between flex-wrap gap-3">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">Catégories</h2>
+        <x-module-header title="Catégories de produits" subtitle="Classement et organisation de votre catalogue" icon="tags" color="#8B5CF6">
             @can('categories.manage')
-                <a href="{{ route('categories.create') }}"
-                   class="inline-flex items-center px-4 py-2 bg-[#101d35] text-white text-xs font-semibold uppercase rounded-md hover:bg-[#172b49]">
-                    Nouvelle catégorie
+                <a href="{{ route('categories.create') }}" class="sp-btn-violet">
+                    <x-icon name="plus-circle" class="w-4 h-4" />
+                    <span>Nouvelle catégorie</span>
                 </a>
             @endcan
-        </div>
+        </x-module-header>
     </x-slot>
 
     <div class="py-6">
@@ -55,14 +54,20 @@
                                 <td class="px-4 py-3 text-gray-500">{{ $category->slug }}</td>
                                 <td class="px-4 py-3 text-gray-600">{{ $category->description ?: '—' }}</td>
                                 <td class="px-4 py-3 text-right font-semibold">{{ $category->products_count }}</td>
-                                <td class="px-4 py-3 text-right whitespace-nowrap space-x-2">
-                                    <a href="{{ route('categories.show', $category) }}" class="text-gray-700 hover:underline">Produits</a>
+                                <td class="px-4 py-3 text-right whitespace-nowrap space-x-3">
+                                    <a href="{{ route('categories.show', $category) }}" class="inline-flex items-center gap-1 text-[#2563EB] font-semibold hover:underline">
+                                        <x-icon name="eye" class="w-3.5 h-3.5" /><span>Produits</span>
+                                    </a>
                                     @can('categories.manage')
-                                        <a href="{{ route('categories.edit', $category) }}" class="text-blue-600 hover:underline">Modifier</a>
+                                        <a href="{{ route('categories.edit', $category) }}" class="inline-flex items-center gap-1 text-[#F97316] font-semibold hover:underline">
+                                            <x-icon name="pencil" class="w-3.5 h-3.5" /><span>Modifier</span>
+                                        </a>
                                         <form method="POST" action="{{ route('categories.destroy', $category) }}" class="inline" onsubmit="return confirm('Supprimer cette catégorie ?');">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="text-red-600 hover:underline">Supprimer</button>
+                                            <button type="submit" class="inline-flex items-center gap-1 text-[#EF4444] font-semibold hover:underline">
+                                                <x-icon name="trash-2" class="w-3.5 h-3.5" /><span>Supprimer</span>
+                                            </button>
                                         </form>
                                     @endcan
                                 </td>

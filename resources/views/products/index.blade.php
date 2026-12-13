@@ -1,24 +1,21 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex items-center justify-between flex-wrap gap-3">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">Produits</h2>
-            <div class="flex flex-wrap items-center gap-2">
-                <a href="{{ route('products.export-excel') }}"
-                   class="inline-flex items-center px-3.5 py-2 bg-emerald-700 text-white text-xs font-semibold uppercase rounded-md hover:bg-emerald-800">
-                    Exporter Excel
+        <x-module-header title="Catalogue Produits" subtitle="Articles, photos, codes-barres, prix et niveaux de stock" icon="package" color="#8B5CF6">
+            <a href="{{ route('products.export-excel') }}" class="sp-btn-primary">
+                <x-icon name="download" class="w-4 h-4" />
+                <span>Exporter Excel</span>
+            </a>
+            @can('products.manage')
+                <a href="{{ route('imports.index') }}" class="sp-btn-secondary">
+                    <x-icon name="upload" class="w-4 h-4 text-[#10B981]" />
+                    <span>Importer Excel</span>
                 </a>
-                @can('products.manage')
-                    <a href="{{ route('imports.index') }}"
-                       class="inline-flex items-center px-3.5 py-2 bg-slate-700 text-white text-xs font-semibold uppercase rounded-md hover:bg-slate-800">
-                        Importer Excel
-                    </a>
-                    <a href="{{ route('products.create') }}"
-                       class="inline-flex items-center px-4 py-2 bg-[#101d35] text-white text-xs font-semibold uppercase rounded-md hover:bg-[#172b49]">
-                        Nouveau produit
-                    </a>
-                @endcan
-            </div>
-        </div>
+                <a href="{{ route('products.create') }}" class="sp-btn-violet">
+                    <x-icon name="plus-circle" class="w-4 h-4" />
+                    <span>Nouveau produit</span>
+                </a>
+            @endcan
+        </x-module-header>
     </x-slot>
 
     <div class="py-6">
@@ -43,8 +40,9 @@
                     <div class="mt-1 flex gap-2">
                         <x-text-input id="search" name="search" type="text" class="block w-full" :value="request('search')" />
                         <button type="button" @click="toggleCamera()"
-                                class="px-3 py-2 rounded-md text-xs font-bold whitespace-nowrap transition"
-                                :class="cameraOpen ? 'bg-red-600 text-white hover:bg-red-700' : 'bg-[#18bd8b] text-[#101d35] hover:bg-[#42dfad]'">
+                                class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition"
+                                :class="cameraOpen ? 'bg-[#EF4444] text-white hover:bg-[#DC2626]' : 'bg-[#8B5CF6] text-white hover:bg-[#7C3AED]'">
+                            <x-icon name="scan-barcode" class="w-4 h-4" />
                             <span x-text="cameraOpen ? 'Arrêter' : 'Scanner'"></span>
                         </button>
                     </div>
@@ -217,13 +215,19 @@
                                             </form>
                                         @endcan
                                     @else
-                                        <a href="{{ route('products.show', $product) }}" class="text-gray-700 hover:underline">Détails</a>
+                                        <a href="{{ route('products.show', $product) }}" class="inline-flex items-center gap-1 text-[#2563EB] font-semibold hover:underline">
+                                            <x-icon name="eye" class="w-3.5 h-3.5" /><span>Détails</span>
+                                        </a>
                                         @can('products.manage')
-                                            <a href="{{ route('products.edit', $product) }}" class="text-blue-600 hover:underline">Modifier</a>
+                                            <a href="{{ route('products.edit', $product) }}" class="inline-flex items-center gap-1 text-[#F97316] font-semibold hover:underline">
+                                                <x-icon name="pencil" class="w-3.5 h-3.5" /><span>Modifier</span>
+                                            </a>
                                             <form method="POST" action="{{ route('products.destroy', $product) }}" class="inline" onsubmit="return confirm('Archiver ce produit ?');">
                                                 @csrf
                                                 @method('DELETE')
-                                                <button type="submit" class="text-red-600 hover:underline">Archiver</button>
+                                                <button type="submit" class="inline-flex items-center gap-1 text-[#EF4444] font-semibold hover:underline">
+                                                    <x-icon name="trash-2" class="w-3.5 h-3.5" /><span>Archiver</span>
+                                                </button>
                                             </form>
                                         @endcan
                                     @endif

@@ -1,6 +1,11 @@
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">Modifier le produit</h2>
+        <x-module-header :title="'Modifier : ' . $product->designation" subtitle="Mise à jour fiche produit, code-barres et tarifs" icon="pencil" color="#F97316">
+            <a href="{{ route('products.show', $product) }}" class="sp-btn-secondary">
+                <x-icon name="arrow-left" class="w-4 h-4" />
+                <span>Retour fiche</span>
+            </a>
+        </x-module-header>
     </x-slot>
 
     <div class="py-6">

@@ -17,20 +17,20 @@
 
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex items-center justify-between">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">Facture {{ $sale->invoice_number }}</h2>
-            <div class="flex items-center gap-3 flex-wrap">
-                <a href="{{ route('sales.index') }}" class="text-sm text-gray-600 hover:underline">Retour à l'historique</a>
-                <a href="{{ route('sales.receipt', $sale) }}" target="_blank"
-                   class="inline-flex items-center px-4 py-2 bg-[#101d35] text-white text-xs font-semibold uppercase rounded-md hover:bg-[#172b49]">
-                    Reçu A5
-                </a>
-                <a href="{{ route('sales.invoice', $sale) }}" target="_blank"
-                   class="inline-flex items-center px-4 py-2 bg-[#18bd8b] text-[#101d35] text-xs font-bold uppercase rounded-md hover:bg-[#42dfad]">
-                    Facture PDF A4
-                </a>
-            </div>
-        </div>
+        <x-module-header title="Facture {{ $sale->invoice_number }}" subtitle="Détail de la vente, paiements, facture PDF et retours" icon="receipt" color="#EC4899">
+            <a href="{{ route('sales.index') }}" class="sp-btn-secondary">
+                <x-icon name="arrow-left" class="w-4 h-4" />
+                <span>Retour</span>
+            </a>
+            <a href="{{ route('sales.receipt', $sale) }}" target="_blank" class="sp-btn-dark">
+                <x-icon name="printer" class="w-4 h-4" />
+                <span>Reçu A5</span>
+            </a>
+            <a href="{{ route('sales.invoice', $sale) }}" target="_blank" class="sp-btn-indigo">
+                <x-icon name="download" class="w-4 h-4" />
+                <span>Facture PDF A4</span>
+            </a>
+        </x-module-header>
     </x-slot>
 
     <div class="py-6">

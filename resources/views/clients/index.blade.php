@@ -1,20 +1,17 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">Clients</h2>
-            <div class="flex items-center gap-2">
-                @can('clients.create')
-                    <a href="{{ route('imports.index') }}"
-                       class="inline-flex items-center px-3.5 py-2 bg-[#101d35] text-white text-xs font-semibold uppercase rounded-md hover:bg-[#172b49]">
-                        Importer Excel
-                    </a>
-                @endcan
-                <a href="{{ route('clients.create') }}"
-                   class="inline-flex items-center px-4 py-2 bg-[#18bd8b] text-[#101d35] text-xs font-bold uppercase rounded-md hover:bg-[#42dfad]">
-                    Nouveau client
+        <x-module-header title="Clients" subtitle="Fichier clients, historique d'achats et soldes à recouvrer" icon="users" color="#06B6D4">
+            @can('clients.create')
+                <a href="{{ route('imports.index') }}" class="sp-btn-secondary">
+                    <x-icon name="file-spreadsheet" class="w-4 h-4 text-[#10B981]" />
+                    <span>Importer Excel</span>
                 </a>
-            </div>
-        </div>
+                <a href="{{ route('clients.create') }}" class="sp-btn-primary">
+                    <x-icon name="plus-circle" class="w-4 h-4" />
+                    <span>Nouveau client</span>
+                </a>
+            @endcan
+        </x-module-header>
     </x-slot>
 
     <div class="py-6">
@@ -67,14 +64,20 @@
                                     {{ number_format($debt, 0, ',', ' ') }}
                                 </td>
                                 <td class="px-4 py-3 text-right whitespace-nowrap">
-                                    <a href="{{ route('clients.show', $client) }}" class="text-blue-600 hover:underline">Voir</a>
+                                    <a href="{{ route('clients.show', $client) }}" class="inline-flex items-center gap-1 text-[#2563EB] font-semibold hover:underline">
+                                        <x-icon name="eye" class="w-4 h-4" /><span>Voir</span>
+                                    </a>
                                     @can('clients.manage')
-                                        <a href="{{ route('clients.edit', $client) }}" class="ml-3 text-blue-600 hover:underline">Modifier</a>
+                                        <a href="{{ route('clients.edit', $client) }}" class="ml-3 inline-flex items-center gap-1 text-[#F97316] font-semibold hover:underline">
+                                            <x-icon name="pencil" class="w-4 h-4" /><span>Modifier</span>
+                                        </a>
                                         <form method="POST" action="{{ route('clients.destroy', $client) }}" class="inline"
                                               onsubmit="return confirm('Supprimer ce client ?');">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="ml-3 text-red-600 hover:underline">Supprimer</button>
+                                            <button type="submit" class="ml-3 inline-flex items-center gap-1 text-[#EF4444] font-semibold hover:underline">
+                                                <x-icon name="trash-2" class="w-4 h-4" /><span>Supprimer</span>
+                                            </button>
                                         </form>
                                     @endcan
                                 </td>

@@ -6,26 +6,18 @@
 
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div>
-                <h1 class="text-xl sm:text-2xl font-bold text-[#101d35]">Paramètres de l'entreprise</h1>
-                <p class="text-sm text-slate-500">
-                    Configuration complète de <span class="font-semibold text-[#101d35]">{{ $company['name'] }}</span> — identité, facturation, moyens de paiement, affichage et sauvegarde.
-                </p>
-            </div>
-            <div class="flex flex-wrap items-center gap-2">
-                @can('audit.view')
-                    <a href="{{ route('audit.index') }}"
-                       class="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold uppercase tracking-wide transition">
-                        Journal d'activité
-                    </a>
-                @endcan
-                <a href="{{ route('settings.backup') }}"
-                   class="px-4 py-2 rounded-lg bg-[#101d35] hover:bg-[#172b49] text-white text-xs font-semibold uppercase tracking-wide transition">
-                    Télécharger sauvegarde JSON
+        <x-module-header title="Paramètres de l'entreprise" :subtitle="'Configuration complète de ' . $company['name'] . ' — identité, secteur, unités, paiements et sauvegarde'" icon="settings" color="#64748B">
+            @can('audit.view')
+                <a href="{{ route('audit.index') }}" class="sp-btn-secondary">
+                    <x-icon name="history" class="w-4 h-4 text-[#64748B]" />
+                    <span>Journal</span>
                 </a>
-            </div>
-        </div>
+            @endcan
+            <a href="{{ route('settings.backup') }}" class="sp-btn-dark">
+                <x-icon name="database-backup" class="w-4 h-4 text-[#10B981]" />
+                <span>Sauvegarde JSON</span>
+            </a>
+        </x-module-header>
     </x-slot>
 
     <div class="w-full p-4 sm:p-6 lg:p-8 space-y-6">

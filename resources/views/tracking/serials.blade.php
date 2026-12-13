@@ -1,9 +1,11 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex items-center justify-between flex-wrap gap-3">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">Numéros de série, IMEI &amp; Garanties</h2>
-            <a href="{{ route('products.index') }}" class="text-sm text-gray-600 hover:underline">← Retour aux produits</a>
-        </div>
+        <x-module-header title="Numéros de série, IMEI &amp; Garanties" subtitle="Traçabilité par appareil et validité des garanties clients" icon="smartphone" color="#8B5CF6">
+            <a href="{{ route('products.index') }}" class="sp-btn-secondary">
+                <x-icon name="arrow-left" class="w-4 h-4" />
+                <span>Produits</span>
+            </a>
+        </x-module-header>
     </x-slot>
 
     <div class="py-6">

@@ -1,8 +1,6 @@
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-            {{ __('Profile') }}
-        </h2>
+        <x-module-header title="Mon profil" subtitle="Informations personnelles et mot de passe" icon="user" color="#2563EB" />
     </x-slot>
 
     <div class="py-12">

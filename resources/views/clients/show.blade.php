@@ -14,22 +14,22 @@
 
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex items-center justify-between">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">{{ $client->name }}</h2>
-            <div class="flex items-center gap-3 flex-wrap">
-                <a href="{{ route('clients.index') }}" class="text-sm text-gray-600 hover:underline">Retour aux clients</a>
-                <a href="{{ route('clients.statement', $client) }}" target="_blank"
-                   class="inline-flex items-center px-4 py-2 bg-[#18bd8b] text-[#101d35] text-xs font-bold uppercase rounded-md hover:bg-[#42dfad]">
-                    Relevé client PDF
+        <x-module-header :title="$client->name" subtitle="Fiche client, factures, dettes et encaissements" icon="users" color="#06B6D4">
+            <a href="{{ route('clients.index') }}" class="sp-btn-secondary">
+                <x-icon name="arrow-left" class="w-4 h-4" />
+                <span>Retour</span>
+            </a>
+            <a href="{{ route('clients.statement', $client) }}" target="_blank" class="sp-btn-indigo">
+                <x-icon name="printer" class="w-4 h-4" />
+                <span>Relevé PDF</span>
+            </a>
+            @can('clients.manage')
+                <a href="{{ route('clients.edit', $client) }}" class="sp-btn-orange">
+                    <x-icon name="pencil" class="w-4 h-4" />
+                    <span>Modifier</span>
                 </a>
-                @can('clients.manage')
-                    <a href="{{ route('clients.edit', $client) }}"
-                       class="inline-flex items-center px-4 py-2 bg-gray-800 text-white text-xs font-semibold uppercase rounded-md hover:bg-gray-700">
-                        Modifier
-                    </a>
-                @endcan
-            </div>
-        </div>
+            @endcan
+        </x-module-header>
     </x-slot>
 
     <div class="py-6">

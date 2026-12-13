@@ -4,13 +4,12 @@
 
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex items-center justify-between flex-wrap gap-3">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">Commandes clients</h2>
-            <a href="{{ route('orders.create') }}"
-               class="inline-flex items-center px-4 py-2 bg-[#18bd8b] hover:bg-[#42dfad] text-[#101d35] rounded-md font-bold text-xs uppercase tracking-widest">
-                + Nouvelle commande client
+        <x-module-header title="Commandes clients" subtitle="Suivi des réservations, acomptes et livraisons" icon="clipboard-list" color="#EC4899">
+            <a href="{{ route('orders.create') }}" class="sp-btn-primary">
+                <x-icon name="plus-circle" class="w-4 h-4" />
+                <span>Nouvelle commande</span>
             </a>
-        </div>
+        </x-module-header>
     </x-slot>
 
     <div class="py-6">

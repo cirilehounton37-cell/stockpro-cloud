@@ -1,6 +1,11 @@
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">Créer un produit</h2>
+        <x-module-header title="Nouveau produit" subtitle="Enregistrement article, code-barres, unités et prix FCFA" icon="package" color="#8B5CF6">
+            <a href="{{ route('products.index') }}" class="sp-btn-secondary">
+                <x-icon name="arrow-left" class="w-4 h-4" />
+                <span>Retour</span>
+            </a>
+        </x-module-header>
     </x-slot>
 
     <div class="py-6">

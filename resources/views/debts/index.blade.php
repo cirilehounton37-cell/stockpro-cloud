@@ -14,7 +14,12 @@
 
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">Dettes, Crédits &amp; Remboursements</h2>
+        <x-module-header title="Dettes, Crédits &amp; Remboursements" subtitle="Suivi des créances clients et dettes fournisseurs à échéance" icon="banknote" color="#EF4444">
+            <a href="{{ route('reports.index', ['type' => 'debts']) }}" class="sp-btn-indigo">
+                <x-icon name="chart-no-axes-combined" class="w-4 h-4" />
+                <span>Rapport des dettes</span>
+            </a>
+        </x-module-header>
     </x-slot>
 
     <div class="py-6">
@@ -28,15 +33,21 @@
 
             {{-- Synthèse --}}
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div class="bg-white rounded-lg shadow-sm p-5 border-l-4 border-[#18bd8b]">
-                    <div class="text-xs text-gray-500 uppercase font-semibold">Créances clients à recouvrer</div>
-                    <div class="mt-1 text-3xl font-extrabold text-[#101d35]">{{ $fmt($clientReceivables) }} FCFA</div>
-                    <div class="mt-1 text-xs text-gray-500">{{ $unpaidSales->count() }} vente(s) + {{ $customerDebts->count() }} dette(s) enregistrée(s)</div>
+                <div class="bg-white rounded-xl shadow-sm p-5 border border-slate-200 border-l-4 border-l-[#EC4899]">
+                    <div class="flex items-center justify-between">
+                        <div class="text-xs text-slate-500 uppercase font-bold">Créances clients à recouvrer</div>
+                        <x-icon name="users" class="w-5 h-5 text-[#EC4899]" />
+                    </div>
+                    <div class="mt-1 text-3xl font-extrabold text-[#14213D]">{{ $fmt($clientReceivables) }} FCFA</div>
+                    <div class="mt-1 text-xs text-slate-500">{{ $unpaidSales->count() }} vente(s) + {{ $customerDebts->count() }} dette(s) enregistrée(s)</div>
                 </div>
-                <div class="bg-white rounded-lg shadow-sm p-5 border-l-4 border-amber-500">
-                    <div class="text-xs text-gray-500 uppercase font-semibold">Dettes fournisseurs à payer</div>
-                    <div class="mt-1 text-3xl font-extrabold text-amber-700">{{ $fmt($supplierPayables) }} FCFA</div>
-                    <div class="mt-1 text-xs text-gray-500">{{ $unpaidPurchases->count() }} approvisionnement(s) à solder</div>
+                <div class="bg-white rounded-xl shadow-sm p-5 border border-slate-200 border-l-4 border-l-[#EAB308]">
+                    <div class="flex items-center justify-between">
+                        <div class="text-xs text-slate-500 uppercase font-bold">Dettes fournisseurs à payer</div>
+                        <x-icon name="factory" class="w-5 h-5 text-[#EAB308]" />
+                    </div>
+                    <div class="mt-1 text-3xl font-extrabold text-[#D97706]">{{ $fmt($supplierPayables) }} FCFA</div>
+                    <div class="mt-1 text-xs text-slate-500">{{ $unpaidPurchases->count() }} approvisionnement(s) à solder</div>
                 </div>
             </div>
 
