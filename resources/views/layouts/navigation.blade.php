@@ -17,8 +17,8 @@
 
     $topItemClass = function (bool $active, string $activeRing = 'bg-white/15 text-white ring-1 ring-white/25') use ($compactNav): string {
         $pad = $compactNav
-            ? 'px-2 py-1.5 text-[13px]'
-            : 'px-2 xl:px-3 py-1.5 text-[13px] xl:text-[15px]';
+            ? 'px-1.5 xl:px-2.5 py-1.5 text-[12.5px] xl:text-sm'
+            : 'px-1.5 xl:px-2.5 2xl:px-3 py-1.5 text-[12.5px] xl:text-[14px] 2xl:text-[15px]';
         return $active
             ? "inline-flex items-center gap-1 xl:gap-1.5 {$pad} rounded-lg font-bold shadow-sm transition whitespace-nowrap shrink-0 {$activeRing}"
             : "inline-flex items-center gap-1 xl:gap-1.5 {$pad} rounded-lg font-medium text-slate-200 hover:bg-white/10 hover:text-white transition whitespace-nowrap shrink-0";
@@ -34,11 +34,11 @@
     <div class="w-full max-w-full px-2.5 sm:px-5 xl:px-6">
         <div class="flex items-center justify-between h-16 gap-1.5 sm:gap-2 xl:gap-4 min-w-0">
             {{-- Gauche : Logo & Entreprise --}}
-            <a href="{{ route('dashboard') }}" class="flex items-center gap-1.5 sm:gap-2.5 min-w-0 shrink lg:shrink-0 overflow-hidden">
+            <a href="{{ route('dashboard') }}" class="flex items-center gap-1.5 xl:gap-2.5 min-w-0 shrink lg:shrink-0">
                 @if ($logoUrl)
-                    <img src="{{ $logoUrl }}" alt="{{ $companyName }}" class="w-7 h-7 sm:w-8 sm:h-8 xl:w-9 xl:h-9 rounded-lg object-cover bg-white p-0.5 shrink-0">
+                    <img src="{{ $logoUrl }}" alt="{{ $companyName }}" class="w-7 h-7 xl:w-9 xl:h-9 rounded-lg object-cover bg-white p-0.5 shrink-0">
                 @else
-                    <span class="w-7 h-7 sm:w-8 sm:h-8 xl:w-9 xl:h-9 rounded-lg bg-[#10B981] text-[#14213D] flex items-center justify-center font-black text-sm sm:text-base xl:text-lg shrink-0 shadow-sm">
+                    <span class="w-7 h-7 xl:w-9 xl:h-9 rounded-lg bg-[#10B981] text-[#14213D] flex items-center justify-center font-black text-sm xl:text-lg shrink-0 shadow-sm">
                         S
                     </span>
                 @endif
@@ -46,14 +46,14 @@
                     <div class="font-extrabold tracking-tight text-[13px] sm:text-sm xl:text-lg text-white whitespace-nowrap truncate">
                         STOCKPRO <span class="text-[#10B981]">CLOUD</span>
                     </div>
-                    <div class="text-[10px] sm:text-xs text-slate-300 truncate max-w-[85px] sm:max-w-[140px] lg:max-w-[105px] xl:max-w-[160px]" title="{{ $companyName }}">
+                    <div class="text-[10px] sm:text-xs text-slate-300 truncate max-w-[85px] sm:max-w-[140px] lg:max-w-[100px] xl:max-w-[160px]" title="{{ $companyName }}">
                         {{ $companyName }}
                     </div>
                 </div>
             </a>
 
             {{-- Centre : Liens horizontaux Desktop avec identité visuelle par module --}}
-            <div class="hidden lg:flex flex-1 min-w-0 items-center justify-center gap-0.5 xl:gap-1.5">
+            <div class="hidden lg:flex flex-1 items-center justify-center gap-0.5 xl:gap-1.5">
                 {{-- Tableau de bord : Bleu (#2563EB) --}}
                 <a href="{{ route('dashboard') }}"
                    class="{{ $topItemClass($dashboardActive, 'bg-[#2563EB]/25 text-white ring-1 ring-[#2563EB]/60') }}">
@@ -373,7 +373,7 @@
                 <div x-data="{ userOpen: false }" @click.outside="userOpen = false" class="hidden lg:block relative">
                     <button type="button" @click="userOpen = !userOpen"
                             title="{{ $user->name }}" aria-label="{{ $user->name }}"
-                            class="w-9 h-9 rounded-full bg-[#10B981] hover:bg-[#059669] text-white flex items-center justify-center font-extrabold text-base shadow-sm transition ring-2 ring-white/15">
+                            class="w-8 h-8 xl:w-9 xl:h-9 rounded-full bg-[#10B981] hover:bg-[#059669] text-white flex items-center justify-center font-extrabold text-sm xl:text-base shadow-sm transition ring-2 ring-white/15">
                         {{ mb_strtoupper(mb_substr($user->name ?? 'U', 0, 1)) }}
                     </button>
 
