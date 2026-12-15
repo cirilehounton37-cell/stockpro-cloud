@@ -31,26 +31,28 @@
                     </div>
                 </div>
 
-                <table class="min-w-full text-sm">
-                    <thead class="bg-gray-50 text-left text-gray-600">
-                        <tr>
-                            <th class="px-4 py-2">Produit</th>
-                            <th class="px-4 py-2 text-right">Quantité</th>
-                            <th class="px-4 py-2 text-right">PU</th>
-                            <th class="px-4 py-2 text-right">Sous-total</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y">
-                        @foreach ($order->items as $item)
+                <div class="overflow-x-auto">
+                    <table class="min-w-full text-sm">
+                        <thead class="bg-gray-50 text-left text-gray-600">
                             <tr>
-                                <td class="px-4 py-2">{{ $item->product->designation ?? '—' }}</td>
-                                <td class="px-4 py-2 text-right">{{ $item->quantity }}</td>
-                                <td class="px-4 py-2 text-right">{{ $fmt($item->unit_price) }}</td>
-                                <td class="px-4 py-2 text-right font-semibold">{{ $fmt($item->subtotal) }}</td>
+                                <th class="px-4 py-2">Produit</th>
+                                <th class="px-4 py-2 text-right">Quantité</th>
+                                <th class="px-4 py-2 text-right">PU</th>
+                                <th class="px-4 py-2 text-right">Sous-total</th>
                             </tr>
-                        @endforeach
-                    </tbody>
-                </table>
+                        </thead>
+                        <tbody class="divide-y">
+                            @foreach ($order->items as $item)
+                                <tr>
+                                    <td class="px-4 py-2">{{ $item->product->designation ?? '—' }}</td>
+                                    <td class="px-4 py-2 text-right">{{ $item->quantity }}</td>
+                                    <td class="px-4 py-2 text-right">{{ $fmt($item->unit_price) }}</td>
+                                    <td class="px-4 py-2 text-right font-semibold">{{ $fmt($item->subtotal) }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
 
                 @if ($order->status !== 'delivered')
                     <form method="POST" action="{{ route('orders.deliver', $order) }}" class="pt-4 border-t grid grid-cols-1 md:grid-cols-3 gap-3 items-end">

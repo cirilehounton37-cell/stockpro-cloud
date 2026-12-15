@@ -116,7 +116,7 @@
 
             {{-- Ventes avec reste à payer --}}
             @if ($unpaidSales->isNotEmpty())
-                <div class="bg-white shadow-sm sm:rounded-lg p-4">
+                <div class="bg-white shadow-sm sm:rounded-lg p-4 overflow-x-auto">
                     <h3 class="font-semibold text-gray-800 mb-3">Ventes non soldées</h3>
                     <table class="min-w-full text-sm">
                         <thead class="text-left text-gray-600">
@@ -143,7 +143,7 @@
 
             {{-- Dettes enregistrées hors facture --}}
             @if ($customerDebts->isNotEmpty())
-                <div class="bg-white shadow-sm sm:rounded-lg p-4">
+                <div class="bg-white shadow-sm sm:rounded-lg p-4 overflow-x-auto">
                     <h3 class="font-semibold text-gray-800 mb-3">Autres dettes enregistrées</h3>
                     <table class="min-w-full text-sm">
                         <thead class="text-left text-gray-600">
@@ -171,7 +171,7 @@
             @endif
 
             {{-- Historique des achats --}}
-            <div class="bg-white shadow-sm sm:rounded-lg p-4">
+            <div class="bg-white shadow-sm sm:rounded-lg p-4 overflow-x-auto">
                 <h3 class="font-semibold text-gray-800 mb-3">Historique des achats</h3>
                 <table class="min-w-full text-sm">
                     <thead class="text-left text-gray-600">
@@ -208,7 +208,7 @@
 
             {{-- Paiements reçus --}}
             @if ($payments->isNotEmpty())
-                <div class="bg-white shadow-sm sm:rounded-lg p-4">
+                <div class="bg-white shadow-sm sm:rounded-lg p-4 overflow-x-auto">
                     <h3 class="font-semibold text-gray-800 mb-3">Derniers paiements reçus</h3>
                     <table class="min-w-full text-sm">
                         <thead class="text-left text-gray-600">

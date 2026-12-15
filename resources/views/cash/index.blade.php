@@ -4,7 +4,7 @@
 
 <x-app-layout>
     <x-slot name="header">
-        <x-module-header title="Ouverture &amp; Fermeture de caisse" subtitle="Contrôle du tiroir-caisse, clôture Z et écarts" icon="credit-card" color="#EC4899">
+        <x-module-header title="Ouverture & Fermeture de caisse" subtitle="Contrôle du tiroir-caisse, clôture Z et écarts" icon="credit-card" color="#EC4899">
             <a href="{{ route('sales.create') }}" class="sp-btn-primary">
                 <x-icon name="plus-circle" class="w-4 h-4" />
                 <span>Nouvelle vente</span>

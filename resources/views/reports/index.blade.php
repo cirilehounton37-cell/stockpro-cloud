@@ -1,6 +1,6 @@
 <x-app-layout>
     <x-slot name="header">
-        <x-module-header title="Rapports &amp; Statistiques avancées" subtitle="Analyses des marges, rentabilité, prévisions de réassort et exports" icon="chart-no-axes-combined" color="#6366F1">
+        <x-module-header title="Rapports & Statistiques avancées" subtitle="Analyses des marges, rentabilité, prévisions de réassort et exports" icon="chart-no-axes-combined" color="#6366F1">
             @can('reports.export')
                 <a href="{{ route('reports.export-pdf', ['type' => $type, 'period' => $period, 'date_from' => $dateFrom, 'date_to' => $dateTo]) }}"
                    class="sp-btn-indigo">
@@ -31,7 +31,7 @@
             </div>
 
             {{-- Filtre de période --}}
-            <form method="GET" action="{{ route('reports.index') }}" class="bg-white p-4 rounded-lg shadow-sm grid grid-cols-1 md:grid-cols-5 gap-4 items-end">
+            <form method="GET" action="{{ route('reports.index') }}" class="bg-white p-4 rounded-lg shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
                 <input type="hidden" name="type" value="{{ $type }}">
                 <div>
                     <x-input-label for="period" value="Période" />

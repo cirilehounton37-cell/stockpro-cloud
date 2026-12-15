@@ -5,7 +5,7 @@
 
 <x-app-layout>
     <x-slot name="header">
-        <x-module-header title="Rôles &amp; Droits d'accès personnalisés" subtitle="Matrice de permissions par rôle et création de rôles sur mesure" icon="shield-check" color="#64748B">
+        <x-module-header title="Rôles & Droits d'accès personnalisés" subtitle="Matrice de permissions par rôle et création de rôles sur mesure" icon="shield-check" color="#64748B">
             <a href="{{ route('admin.users.index') }}" class="sp-btn-secondary">
                 <x-icon name="arrow-left" class="w-4 h-4" />
                 <span>Employés</span>

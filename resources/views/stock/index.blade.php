@@ -8,7 +8,7 @@
 
 <x-app-layout>
     <x-slot name="header">
-        <x-module-header title="Mouvements &amp; Valorisation du stock" subtitle="Entrées, sorties, ajustements et bons de mouvement PDF" icon="warehouse" color="#06B6D4">
+        <x-module-header title="Mouvements & Valorisation du stock" subtitle="Entrées, sorties, ajustements et bons de mouvement PDF" icon="warehouse" color="#06B6D4">
             @can('stock.adjust')
                 <a href="{{ route('inventory.index') }}" class="sp-btn-secondary">
                     <x-icon name="clipboard-list" class="w-4 h-4 text-[#06B6D4]" />

@@ -4,7 +4,7 @@
 
 <x-app-layout>
     <x-slot name="header">
-        <x-module-header title="Devis &amp; Factures Proforma" subtitle="Édition de devis PDF et conversion en facture de vente" icon="file-text" color="#6366F1">
+        <x-module-header title="Devis & Factures Proforma" subtitle="Édition de devis PDF et conversion en facture de vente" icon="file-text" color="#6366F1">
             <a href="{{ route('quotes.create') }}" class="sp-btn-primary">
                 <x-icon name="plus-circle" class="w-4 h-4" />
                 <span>Nouveau devis</span>

@@ -34,28 +34,30 @@
                     </div>
                 </div>
 
-                <table class="min-w-full text-sm">
-                    <thead class="bg-gray-50 text-left text-gray-600">
-                        <tr>
-                            <th class="px-4 py-2">Produit</th>
-                            <th class="px-4 py-2 text-right">Qté</th>
-                            <th class="px-4 py-2 text-right">PU</th>
-                            <th class="px-4 py-2 text-right">Remise</th>
-                            <th class="px-4 py-2 text-right">Sous-total</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y">
-                        @foreach ($quote->items as $item)
+                <div class="overflow-x-auto">
+                    <table class="min-w-full text-sm">
+                        <thead class="bg-gray-50 text-left text-gray-600">
                             <tr>
-                                <td class="px-4 py-2">{{ $item->product->designation ?? '—' }}</td>
-                                <td class="px-4 py-2 text-right">{{ $item->quantity }}</td>
-                                <td class="px-4 py-2 text-right">{{ $fmt($item->unit_price) }}</td>
-                                <td class="px-4 py-2 text-right">{{ $fmt($item->discount) }}</td>
-                                <td class="px-4 py-2 text-right font-semibold">{{ $fmt($item->subtotal) }}</td>
+                                <th class="px-4 py-2">Produit</th>
+                                <th class="px-4 py-2 text-right">Qté</th>
+                                <th class="px-4 py-2 text-right">PU</th>
+                                <th class="px-4 py-2 text-right">Remise</th>
+                                <th class="px-4 py-2 text-right">Sous-total</th>
                             </tr>
-                        @endforeach
-                    </tbody>
-                </table>
+                        </thead>
+                        <tbody class="divide-y">
+                            @foreach ($quote->items as $item)
+                                <tr>
+                                    <td class="px-4 py-2">{{ $item->product->designation ?? '—' }}</td>
+                                    <td class="px-4 py-2 text-right">{{ $item->quantity }}</td>
+                                    <td class="px-4 py-2 text-right">{{ $fmt($item->unit_price) }}</td>
+                                    <td class="px-4 py-2 text-right">{{ $fmt($item->discount) }}</td>
+                                    <td class="px-4 py-2 text-right font-semibold">{{ $fmt($item->subtotal) }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
 
                 <div class="text-right text-lg font-extrabold text-[#101d35]">Total : {{ $fmt($quote->total_amount) }}</div>
 

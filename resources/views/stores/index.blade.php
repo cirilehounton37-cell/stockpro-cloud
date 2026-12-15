@@ -1,6 +1,6 @@
 <x-app-layout>
     <x-slot name="header">
-        <x-module-header title="Multi-magasins &amp; Transferts de stock" subtitle="Gestion des dépôts et bons de transfert PDF" icon="store" color="#06B6D4">
+        <x-module-header title="Multi-magasins & Transferts de stock" subtitle="Gestion des dépôts et bons de transfert PDF" icon="store" color="#06B6D4">
             <a href="{{ route('stock.index') }}" class="sp-btn-secondary">
                 <x-icon name="arrow-left" class="w-4 h-4" />
                 <span>Stock</span>

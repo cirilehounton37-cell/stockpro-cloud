@@ -1,6 +1,6 @@
 <x-app-layout>
     <x-slot name="header">
-        <x-module-header title="Lots &amp; Dates de péremption" subtitle="Surveillance des lots proches de l'expiration" icon="calendar" color="#F97316">
+        <x-module-header title="Lots & Dates de péremption" subtitle="Surveillance des lots proches de l'expiration" icon="calendar" color="#F97316">
             <a href="{{ route('products.index') }}" class="sp-btn-secondary">
                 <x-icon name="arrow-left" class="w-4 h-4" />
                 <span>Produits</span>
@@ -8,17 +8,17 @@
         </x-module-header>
     </x-slot>
 
-    <div class="py-6">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
+    <div class="py-4 sm:py-6">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 space-y-6">
             @if (session('success'))
                 <div class="p-3 bg-green-100 text-green-800 rounded text-sm">{{ session('success') }}</div>
             @endif
 
-            <form method="POST" action="{{ route('tracking.batches.store') }}" class="bg-white shadow-sm sm:rounded-lg p-6 space-y-4">
+            <form method="POST" action="{{ route('tracking.batches.store') }}" class="bg-white shadow-sm rounded-lg p-4 sm:p-6 space-y-4">
                 @csrf
                 <h3 class="text-sm font-bold text-[#101d35]">Enregistrer un lot avec date de péremption</h3>
-                <div class="grid grid-cols-1 md:grid-cols-5 gap-3 items-end text-sm">
-                    <div class="md:col-span-2">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end text-sm">
+                    <div class="sm:col-span-2">
                         <label class="block text-xs font-semibold text-gray-700">Produit *</label>
                         <select name="product_id" required class="mt-1 block w-full rounded-md border-gray-300 text-sm">
                             <option value="">Choisir...</option>

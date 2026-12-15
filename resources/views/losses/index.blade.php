@@ -4,7 +4,7 @@
 
 <x-app-layout>
     <x-slot name="header">
-        <x-module-header title="Pertes, casses &amp; produits endommagés" subtitle="Suivi des pertes physiques et impact sur le bénéfice net" icon="alert-triangle" color="#EF4444">
+        <x-module-header title="Pertes, casses & produits endommagés" subtitle="Suivi des pertes physiques et impact sur le bénéfice net" icon="alert-triangle" color="#EF4444">
             <a href="{{ route('stock.index') }}" class="sp-btn-secondary">
                 <x-icon name="arrow-left" class="w-4 h-4" />
                 <span>Stock</span>
@@ -24,8 +24,8 @@
             <form method="POST" action="{{ route('losses.store') }}" class="bg-white shadow-sm sm:rounded-lg p-6 space-y-4">
                 @csrf
                 <h3 class="text-base font-bold text-[#101d35]">Déclarer une perte (déduite du stock et du bénéfice net)</h3>
-                <div class="grid grid-cols-1 md:grid-cols-5 gap-4 items-end">
-                    <div class="md:col-span-2">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
+                    <div class="sm:col-span-2">
                         <label class="block text-xs font-semibold text-gray-700">Produit</label>
                         <select name="product_id" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm text-sm">
                             <option value="">Choisir un produit...</option>

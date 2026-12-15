@@ -4,7 +4,7 @@
 
 <x-app-layout>
     <x-slot name="header">
-        <x-module-header title="Employés &amp; Utilisateurs" subtitle="Comptes d'accès, postes RH, permissions et performances" icon="users" color="#64748B">
+        <x-module-header title="Employés & Utilisateurs" subtitle="Comptes d'accès, postes RH, permissions et performances" icon="users" color="#64748B">
             <a href="{{ route('admin.roles.index') }}" class="sp-btn-secondary">
                 <x-icon name="shield-check" class="w-4 h-4 text-[#64748B]" />
                 <span>Rôles &amp; Droits</span>

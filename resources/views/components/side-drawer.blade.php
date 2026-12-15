@@ -44,7 +44,7 @@
         x-transition:leave-start="translate-x-0"
         x-transition:leave-end="translate-x-full"
         @click.stop
-        class="relative {{ $maxWidth }} h-full bg-white shadow-2xl border-l border-slate-200 flex flex-col"
+        class="relative {{ $maxWidth }} h-full bg-white shadow-2xl border-l border-slate-200 flex flex-col pb-[env(safe-area-inset-bottom)]"
     >
         {{-- En-tête fixe --}}
         <div class="shrink-0 px-5 sm:px-6 py-4 border-b border-slate-200 bg-white flex items-center justify-between gap-3">

@@ -215,7 +215,7 @@
             </div>
 
             {{-- Graphiques interactifs Chart.js multicolores --}}
-            <div x-data="dashboardCharts()" x-init="init()" class="grid grid-cols-1 {{ $isManager ? 'lg:grid-cols-3' : '' }} gap-6">
+            <div x-data="dashboardCharts()" class="grid grid-cols-1 {{ $isManager ? 'lg:grid-cols-3' : '' }} gap-6">
                 <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 {{ $isManager ? 'lg:col-span-2' : '' }}">
                     <div class="flex items-center justify-between flex-wrap gap-2 mb-4">
                         <div class="flex items-center gap-2">
@@ -395,6 +395,7 @@
 
                     const salesCtx = document.getElementById('salesChart');
                     if (salesCtx) {
+                        window.Chart.getChart(salesCtx)?.destroy();
                         salesChart = new window.Chart(salesCtx, {
                             type: 'bar',
                             data: {
@@ -417,6 +418,7 @@
                     if (isManager) {
                         const purchCtx = document.getElementById('purchasesChart');
                         if (purchCtx) {
+                            window.Chart.getChart(purchCtx)?.destroy();
                             new window.Chart(purchCtx, {
                                 type: 'bar',
                                 data: {
@@ -438,6 +440,7 @@
 
                         const profitCtx = document.getElementById('profitsChart');
                         if (profitCtx) {
+                            window.Chart.getChart(profitCtx)?.destroy();
                             new window.Chart(profitCtx, {
                                 type: 'line',
                                 data: {

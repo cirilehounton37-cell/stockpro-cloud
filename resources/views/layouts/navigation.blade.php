@@ -30,23 +30,23 @@
 @endphp
 
 {{-- Barre de navigation HORIZONTALE Bleu Nuit (#14213D) avec icônes Lucide multicolores --}}
-<nav class="sticky top-0 z-40 w-full bg-[#14213D] text-white border-b border-white/10 shadow-md">
-    <div class="w-full px-3 sm:px-5 xl:px-6">
-        <div class="flex items-center justify-between h-16 gap-2 xl:gap-4">
+<nav class="sticky top-0 z-40 w-full max-w-full bg-[#14213D] text-white border-b border-white/10 shadow-md">
+    <div class="w-full max-w-full px-2.5 sm:px-5 xl:px-6">
+        <div class="flex items-center justify-between h-16 gap-1.5 sm:gap-2 xl:gap-4 min-w-0">
             {{-- Gauche : Logo & Entreprise --}}
-            <a href="{{ route('dashboard') }}" class="flex items-center gap-2.5 shrink-0">
+            <a href="{{ route('dashboard') }}" class="flex items-center gap-1.5 sm:gap-2.5 min-w-0 shrink lg:shrink-0 overflow-hidden">
                 @if ($logoUrl)
-                    <img src="{{ $logoUrl }}" alt="{{ $companyName }}" class="w-8 h-8 xl:w-9 xl:h-9 rounded-lg object-cover bg-white p-0.5 shrink-0">
+                    <img src="{{ $logoUrl }}" alt="{{ $companyName }}" class="w-7 h-7 sm:w-8 sm:h-8 xl:w-9 xl:h-9 rounded-lg object-cover bg-white p-0.5 shrink-0">
                 @else
-                    <span class="w-8 h-8 xl:w-9 xl:h-9 rounded-lg bg-[#10B981] text-[#14213D] flex items-center justify-center font-black text-base xl:text-lg shrink-0 shadow-sm">
+                    <span class="w-7 h-7 sm:w-8 sm:h-8 xl:w-9 xl:h-9 rounded-lg bg-[#10B981] text-[#14213D] flex items-center justify-center font-black text-sm sm:text-base xl:text-lg shrink-0 shadow-sm">
                         S
                     </span>
                 @endif
-                <div class="leading-tight">
-                    <div class="font-extrabold tracking-tight text-base xl:text-lg text-white whitespace-nowrap">
+                <div class="leading-tight min-w-0">
+                    <div class="font-extrabold tracking-tight text-[13px] sm:text-base xl:text-lg text-white whitespace-nowrap truncate">
                         STOCKPRO <span class="text-[#10B981]">CLOUD</span>
                     </div>
-                    <div class="text-xs text-slate-300 truncate max-w-[115px] xl:max-w-[160px]" title="{{ $companyName }}">
+                    <div class="text-[10px] sm:text-xs text-slate-300 truncate max-w-[85px] sm:max-w-[140px] xl:max-w-[160px]" title="{{ $companyName }}">
                         {{ $companyName }}
                     </div>
                 </div>
@@ -273,7 +273,7 @@
             </div>
 
             {{-- Droite : Recherche globale + Alertes Jaune + CTA rapide + Compte utilisateur --}}
-            <div class="flex items-center gap-2 shrink-0">
+            <div class="flex items-center gap-1 sm:gap-2 shrink-0">
                 {{-- Recherche globale --}}
                 <div x-data="{
                         open: false,
@@ -292,11 +292,11 @@
                      class="relative">
                     <button type="button" @click="open = !open; if (open) $nextTick(() => $refs.globalSearchInput.focus())"
                             title="Recherche globale (Produits, Factures, Clients, IMEI)"
-                            class="p-2 rounded-lg bg-white/10 hover:bg-[#2563EB]/30 text-slate-200 hover:text-white transition">
+                            class="p-1.5 sm:p-2 rounded-lg bg-white/10 hover:bg-[#2563EB]/30 text-slate-200 hover:text-white transition">
                         <x-icon name="search" class="w-4 h-4 text-[#60A5FA]" />
                     </button>
                     <div x-show="open" x-cloak
-                         class="absolute right-0 mt-2 w-80 sm:w-96 rounded-xl bg-[#1C2E52] border border-white/10 shadow-2xl p-3 z-50 text-sm">
+                         class="fixed inset-x-3 top-[68px] sm:inset-x-auto sm:top-auto sm:absolute sm:right-0 sm:mt-2 sm:w-96 rounded-xl bg-[#1C2E52] border border-white/10 shadow-2xl p-3 z-50 text-sm">
                         <input x-ref="globalSearchInput" type="text" x-model="q" @input.debounce.250ms="runSearch()"
                                placeholder="Produit, code-barres, facture, client, IMEI..."
                                class="w-full rounded-lg bg-[#14213D] border border-white/20 text-white placeholder-slate-400 text-xs px-3 py-2 focus:border-[#10B981] focus:ring-[#10B981]">
@@ -338,13 +338,13 @@
                      class="relative">
                     <button type="button" @click="open = !open; if (open) load()"
                             title="Alertes automatiques (stocks, péremptions, dettes)"
-                            class="relative p-2 rounded-lg bg-white/10 hover:bg-[#EAB308]/25 text-[#FACC15] transition">
+                            class="relative p-1.5 sm:p-2 rounded-lg bg-white/10 hover:bg-[#EAB308]/25 text-[#FACC15] transition">
                         <x-icon name="bell" class="w-4 h-4 text-[#FACC15]" />
                         <span x-show="count > 0" x-cloak x-text="count"
                               class="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#EF4444] text-white text-[10px] font-bold flex items-center justify-center shadow"></span>
                     </button>
                     <div x-show="open" x-cloak
-                         class="absolute right-0 mt-2 w-80 rounded-xl bg-[#1C2E52] border border-white/10 shadow-2xl p-3 z-50 text-xs space-y-2">
+                         class="fixed inset-x-3 top-[68px] sm:inset-x-auto sm:top-auto sm:absolute sm:right-0 sm:mt-2 sm:w-80 rounded-xl bg-[#1C2E52] border border-white/10 shadow-2xl p-3 z-50 text-xs space-y-2">
                         <div class="flex items-center gap-2 font-bold text-white border-b border-white/10 pb-1.5">
                             <x-icon name="bell" class="w-4 h-4 text-[#EAB308]" />
                             <span>Alertes &amp; Notifications</span>
@@ -363,8 +363,8 @@
 
                 @can('sales.create')
                     <a href="{{ route('sales.create') }}"
-                       class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#10B981] hover:bg-[#059669] text-white text-xs sm:text-sm font-bold uppercase tracking-wide transition whitespace-nowrap shadow-sm">
-                        <x-icon name="plus-circle" class="w-4 h-4" />
+                       class="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 rounded-lg bg-[#10B981] hover:bg-[#059669] text-white text-[11px] sm:text-xs xl:text-sm font-bold uppercase tracking-wide transition whitespace-nowrap shadow-sm">
+                        <x-icon name="plus-circle" class="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                         <span>Vente</span>
                     </a>
                 @endcan
@@ -421,7 +421,7 @@
 
     {{-- Tiroir Mobile / Tablette --}}
     <div x-show="mobileOpen" x-cloak @click.outside="mobileOpen = false"
-         class="lg:hidden bg-[#1C2E52] text-white px-4 py-4 space-y-4 text-sm border-t border-white/10 max-h-[80vh] overflow-y-auto">
+         class="lg:hidden bg-[#1C2E52] text-white px-4 py-4 space-y-4 text-sm border-t border-white/10 max-h-[calc(100dvh-8.5rem)] overflow-y-auto overscroll-contain">
         <div class="space-y-1">
             <a href="{{ route('dashboard') }}" class="{{ $dropdownItemClass($dashboardActive, 'bg-[#2563EB]/30 text-white font-bold') }}">
                 <x-icon name="layout-dashboard" class="w-4 h-4 text-[#60A5FA]" />
@@ -590,8 +590,8 @@
     </div>
 </nav>
 
-{{-- Barre d'accès rapide Mobile (Android / Smartphone) --}}
-<nav class="lg:hidden fixed bottom-0 inset-x-0 bg-[#14213D] border-t border-white/10 text-slate-200 z-40 grid grid-cols-4 text-[11px]">
+{{-- Barre d'accès rapide Mobile (Android / iPhone) --}}
+<nav class="lg:hidden fixed bottom-0 inset-x-0 bg-[#14213D]/95 backdrop-blur-sm border-t border-white/10 text-slate-200 z-40 grid grid-cols-4 text-[11px] pb-[env(safe-area-inset-bottom)]">
     <a href="{{ route('dashboard') }}" class="py-2 flex flex-col items-center justify-center gap-0.5 {{ $dashboardActive ? 'text-[#60A5FA] font-bold' : '' }}">
         <x-icon name="layout-dashboard" class="w-4 h-4 {{ $dashboardActive ? 'text-[#2563EB]' : 'text-slate-400' }}" />
         <span>Accueil</span>

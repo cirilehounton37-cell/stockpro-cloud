@@ -6,6 +6,28 @@
     display: none !important;
 }
 
+@layer base {
+    html,
+    body {
+        max-width: 100%;
+        overflow-x: clip;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    @media (max-width: 767px) {
+        input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+        select,
+        textarea {
+            font-size: 16px;
+        }
+    }
+}
+
+.overflow-x-auto {
+    max-width: 100%;
+    -webkit-overflow-scrolling: touch;
+}
+
 @layer components {
     .sp-card {
         @apply bg-white rounded-xl border border-slate-200/90 shadow-sm transition duration-150;

@@ -14,7 +14,7 @@
 
 <x-app-layout>
     <x-slot name="header">
-        <x-module-header title="Dettes, Crédits &amp; Remboursements" subtitle="Suivi des créances clients et dettes fournisseurs à échéance" icon="banknote" color="#EF4444">
+        <x-module-header title="Dettes, Crédits & Remboursements" subtitle="Suivi des créances clients et dettes fournisseurs à échéance" icon="banknote" color="#EF4444">
             <a href="{{ route('reports.index', ['type' => 'debts']) }}" class="sp-btn-indigo">
                 <x-icon name="chart-no-axes-combined" class="w-4 h-4" />
                 <span>Rapport des dettes</span>
@@ -55,9 +55,9 @@
             @can('clients.collect')
                 <div class="bg-white rounded-lg shadow-sm p-5">
                     <h3 class="font-semibold text-[#101d35] mb-3">Enregistrer une dette client</h3>
-                    <form method="POST" action="{{ route('debts.client.store') }}" class="grid grid-cols-1 md:grid-cols-5 gap-4 items-end">
+                    <form method="POST" action="{{ route('debts.client.store') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
                         @csrf
-                        <div class="md:col-span-2">
+                        <div class="sm:col-span-2">
                             <x-input-label for="debt_client_id" value="Client *" />
                             <select id="debt_client_id" name="client_id" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm text-sm">
                                 <option value="">Choisir un client</option>

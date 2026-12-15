@@ -40,7 +40,7 @@
                 <div class="text-xs text-gray-500">{{ $expenses->total() }} écriture(s)</div>
             </div>
 
-            <form method="GET" action="{{ route('expenses.index') }}" class="grid grid-cols-1 md:grid-cols-5 gap-4 bg-white p-4 rounded-lg shadow-sm items-end">
+            <form method="GET" action="{{ route('expenses.index') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 bg-white p-4 rounded-lg shadow-sm items-end">
                 <div>
                     <x-input-label for="date_from" value="Du" />
                     <x-text-input id="date_from" name="date_from" type="date" class="mt-1 block w-full" :value="request('date_from')" />

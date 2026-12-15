@@ -1,6 +1,6 @@
 <x-app-layout>
     <x-slot name="header">
-        <x-module-header title="Numéros de série, IMEI &amp; Garanties" subtitle="Traçabilité par appareil et validité des garanties clients" icon="smartphone" color="#8B5CF6">
+        <x-module-header title="Numéros de série, IMEI & Garanties" subtitle="Traçabilité par appareil et validité des garanties clients" icon="smartphone" color="#8B5CF6">
             <a href="{{ route('products.index') }}" class="sp-btn-secondary">
                 <x-icon name="arrow-left" class="w-4 h-4" />
                 <span>Produits</span>
@@ -8,8 +8,8 @@
         </x-module-header>
     </x-slot>
 
-    <div class="py-6">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
+    <div class="py-4 sm:py-6">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 space-y-6">
             @if (session('success'))
                 <div class="p-3 bg-green-100 text-green-800 rounded text-sm">{{ session('success') }}</div>
             @endif

@@ -34,8 +34,8 @@
                       canManage: @js(auth()->user()->can('products.manage')),
                   })"
                   x-init="init()"
-                  class="grid grid-cols-1 md:grid-cols-6 gap-4 bg-white p-4 rounded-lg shadow-sm items-end">
-                <div class="md:col-span-2">
+                  class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4 bg-white p-4 rounded-lg shadow-sm items-end">
+                <div class="sm:col-span-2">
                     <x-input-label for="search" value="Recherche (nom, marque, réf., code-barres)" />
                     <div class="mt-1 flex gap-2">
                         <x-text-input id="search" name="search" type="text" class="block w-full" :value="request('search')" />
@@ -48,7 +48,7 @@
                     </div>
                 </div>
 
-                <div x-show="cameraOpen || scanMessage" x-cloak class="md:col-span-6 space-y-2">
+                <div x-show="cameraOpen || scanMessage" x-cloak class="sm:col-span-2 lg:col-span-6 space-y-2">
                     <div x-show="scanMessage" class="p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-xs flex flex-wrap items-center justify-between gap-2">
                         <span x-text="scanMessage"></span>
                         <button type="button" x-show="missingCreateCode"
