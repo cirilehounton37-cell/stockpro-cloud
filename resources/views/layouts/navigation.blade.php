@@ -17,8 +17,8 @@
 
     $topItemClass = function (bool $active, string $activeRing = 'bg-white/15 text-white ring-1 ring-white/25') use ($compactNav): string {
         $pad = $compactNav
-            ? 'px-1.5 xl:px-2.5 py-1.5 text-[11.5px] xl:text-sm'
-            : 'px-1.5 xl:px-2.5 2xl:px-3 py-1.5 text-[11.5px] xl:text-[13.5px] 2xl:text-[15px]';
+            ? 'px-1 xl:px-2.5 py-1.5 text-[11px] xl:text-sm'
+            : 'px-1 xl:px-2.5 2xl:px-3 py-1.5 text-[11px] xl:text-[13.5px] 2xl:text-[15px]';
         return $active
             ? "inline-flex items-center gap-1 xl:gap-1.5 {$pad} rounded-lg font-bold shadow-sm transition whitespace-nowrap shrink-0 {$activeRing}"
             : "inline-flex items-center gap-1 xl:gap-1.5 {$pad} rounded-lg font-medium text-slate-200 hover:bg-white/10 hover:text-white transition whitespace-nowrap shrink-0";
@@ -43,10 +43,10 @@
                     </span>
                 @endif
                 <div class="leading-tight min-w-0">
-                    <div class="font-extrabold tracking-tight text-[12px] sm:text-sm xl:text-lg text-white whitespace-nowrap truncate">
+                    <div class="font-extrabold tracking-tight text-[13px] sm:text-sm lg:text-[12px] xl:text-lg text-white whitespace-nowrap truncate">
                         STOCKPRO <span class="text-[#10B981]">CLOUD</span>
                     </div>
-                    <div class="text-[10px] sm:text-xs text-slate-300 truncate max-w-[85px] sm:max-w-[140px] lg:max-w-[90px] xl:max-w-[160px]" title="{{ $companyName }}">
+                    <div class="text-[10px] sm:text-xs lg:text-[10px] xl:text-xs text-slate-300 truncate max-w-[85px] sm:max-w-[140px] lg:max-w-[85px] xl:max-w-[160px]" title="{{ $companyName }}">
                         {{ $companyName }}
                     </div>
                 </div>
@@ -273,7 +273,7 @@
             </div>
 
             {{-- Droite : Recherche globale + Alertes Jaune + CTA rapide + Compte utilisateur --}}
-            <div class="flex items-center gap-1 sm:gap-2 shrink-0">
+            <div class="flex items-center gap-1 sm:gap-2 lg:gap-1 xl:gap-2 shrink-0">
                 {{-- Recherche globale --}}
                 <div x-data="{
                         open: false,
@@ -292,7 +292,7 @@
                      class="relative">
                     <button type="button" @click="open = !open; if (open) $nextTick(() => $refs.globalSearchInput.focus())"
                             title="Recherche globale (Produits, Factures, Clients, IMEI)"
-                            class="p-1.5 sm:p-2 rounded-lg bg-white/10 hover:bg-[#2563EB]/30 text-slate-200 hover:text-white transition">
+                            class="p-1.5 sm:p-2 lg:p-1.5 xl:p-2 rounded-lg bg-white/10 hover:bg-[#2563EB]/30 text-slate-200 hover:text-white transition">
                         <x-icon name="search" class="w-4 h-4 text-[#60A5FA]" />
                     </button>
                     <div x-show="open" x-cloak
@@ -338,7 +338,7 @@
                      class="relative">
                     <button type="button" @click="open = !open; if (open) load()"
                             title="Alertes automatiques (stocks, péremptions, dettes)"
-                            class="relative p-1.5 sm:p-2 rounded-lg bg-white/10 hover:bg-[#EAB308]/25 text-[#FACC15] transition">
+                            class="relative p-1.5 sm:p-2 lg:p-1.5 xl:p-2 rounded-lg bg-white/10 hover:bg-[#EAB308]/25 text-[#FACC15] transition">
                         <x-icon name="bell" class="w-4 h-4 text-[#FACC15]" />
                         <span x-show="count > 0" x-cloak x-text="count"
                               class="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#EF4444] text-white text-[10px] font-bold flex items-center justify-center shadow"></span>
@@ -363,7 +363,7 @@
 
                 @can('sales.create')
                     <a href="{{ route('sales.create') }}"
-                       class="inline-flex items-center gap-1 xl:gap-1.5 px-2 xl:px-3 py-1.5 rounded-lg bg-[#10B981] hover:bg-[#059669] text-white text-[11px] sm:text-xs xl:text-sm font-bold uppercase tracking-wide transition whitespace-nowrap shadow-sm">
+                       class="inline-flex items-center gap-1 xl:gap-1.5 px-2 lg:px-2 xl:px-3 py-1.5 rounded-lg bg-[#10B981] hover:bg-[#059669] text-white text-[11px] sm:text-xs lg:text-[11px] xl:text-xs 2xl:text-sm font-bold uppercase tracking-wide transition whitespace-nowrap shadow-sm">
                         <x-icon name="plus-circle" class="w-3.5 h-3.5 xl:w-4 xl:h-4" />
                         <span>Vente</span>
                     </a>
