@@ -7,9 +7,12 @@
         $path = resource_path('icons/lucide/' . $safeName . '.svg');
         $raw = is_file($path) ? (string) file_get_contents($path) : '';
         $raw = preg_replace('/<!--.*?-->/s', '', $raw);
-        $raw = preg_replace('/\s+class="[^"]*"/', '', $raw, 1);
-        $raw = preg_replace('/\s+(width|height)="\d+"/', '', $raw);
-        $svgCache[$safeName] = trim($raw);
+        $raw = preg_replace_callback('/<svg\b[^>]*>/', static function (array $matches): string {
+            $tag = preg_replace('/\s+class="[^"]*"/', '', $matches[0]);
+
+            return (string) preg_replace('/\s+(width|height)="[^"]*"/', '', (string) $tag);
+        }, (string) $raw, 1);
+        $svgCache[$safeName] = trim((string) $raw);
     }
     $mergedClass = trim('inline-block shrink-0 ' . $class);
     $svg = $svgCache[$safeName]

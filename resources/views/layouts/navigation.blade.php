@@ -17,11 +17,11 @@
 
     $topItemClass = function (bool $active, string $activeRing = 'bg-white/15 text-white ring-1 ring-white/25') use ($compactNav): string {
         $pad = $compactNav
-            ? 'px-2.5 py-1.5 text-sm'
-            : 'px-2.5 xl:px-3 py-1.5 text-[14px] xl:text-[15px]';
+            ? 'px-2 py-1.5 text-[13px]'
+            : 'px-2 xl:px-3 py-1.5 text-[13px] xl:text-[15px]';
         return $active
-            ? "inline-flex items-center gap-1.5 {$pad} rounded-lg font-bold shadow-sm transition whitespace-nowrap shrink-0 {$activeRing}"
-            : "inline-flex items-center gap-1.5 {$pad} rounded-lg font-medium text-slate-200 hover:bg-white/10 hover:text-white transition whitespace-nowrap shrink-0";
+            ? "inline-flex items-center gap-1 xl:gap-1.5 {$pad} rounded-lg font-bold shadow-sm transition whitespace-nowrap shrink-0 {$activeRing}"
+            : "inline-flex items-center gap-1 xl:gap-1.5 {$pad} rounded-lg font-medium text-slate-200 hover:bg-white/10 hover:text-white transition whitespace-nowrap shrink-0";
     };
 
     $dropdownItemClass = fn (bool $active, string $activeClass = 'bg-white/15 text-white font-bold') => $active
@@ -43,17 +43,17 @@
                     </span>
                 @endif
                 <div class="leading-tight min-w-0">
-                    <div class="font-extrabold tracking-tight text-[13px] sm:text-base xl:text-lg text-white whitespace-nowrap truncate">
+                    <div class="font-extrabold tracking-tight text-[13px] sm:text-sm xl:text-lg text-white whitespace-nowrap truncate">
                         STOCKPRO <span class="text-[#10B981]">CLOUD</span>
                     </div>
-                    <div class="text-[10px] sm:text-xs text-slate-300 truncate max-w-[85px] sm:max-w-[140px] xl:max-w-[160px]" title="{{ $companyName }}">
+                    <div class="text-[10px] sm:text-xs text-slate-300 truncate max-w-[85px] sm:max-w-[140px] lg:max-w-[105px] xl:max-w-[160px]" title="{{ $companyName }}">
                         {{ $companyName }}
                     </div>
                 </div>
             </a>
 
             {{-- Centre : Liens horizontaux Desktop avec identité visuelle par module --}}
-            <div class="hidden lg:flex flex-1 items-center justify-center gap-1 xl:gap-1.5">
+            <div class="hidden lg:flex flex-1 min-w-0 items-center justify-center gap-0.5 xl:gap-1.5">
                 {{-- Tableau de bord : Bleu (#2563EB) --}}
                 <a href="{{ route('dashboard') }}"
                    class="{{ $topItemClass($dashboardActive, 'bg-[#2563EB]/25 text-white ring-1 ring-[#2563EB]/60') }}">
@@ -363,8 +363,8 @@
 
                 @can('sales.create')
                     <a href="{{ route('sales.create') }}"
-                       class="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 rounded-lg bg-[#10B981] hover:bg-[#059669] text-white text-[11px] sm:text-xs xl:text-sm font-bold uppercase tracking-wide transition whitespace-nowrap shadow-sm">
-                        <x-icon name="plus-circle" class="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                       class="inline-flex items-center gap-1 xl:gap-1.5 px-2 xl:px-3 py-1.5 rounded-lg bg-[#10B981] hover:bg-[#059669] text-white text-[11px] sm:text-xs xl:text-sm font-bold uppercase tracking-wide transition whitespace-nowrap shadow-sm">
+                        <x-icon name="plus-circle" class="w-3.5 h-3.5 xl:w-4 xl:h-4" />
                         <span>Vente</span>
                     </a>
                 @endcan
