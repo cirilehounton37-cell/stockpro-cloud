@@ -17,8 +17,8 @@
 
     $topItemClass = function (bool $active, string $activeRing = 'bg-white/15 text-white ring-1 ring-white/25') use ($compactNav): string {
         $pad = $compactNav
-            ? 'px-1.5 xl:px-2.5 py-1.5 text-[12.5px] xl:text-sm'
-            : 'px-1.5 xl:px-2.5 2xl:px-3 py-1.5 text-[12.5px] xl:text-[14px] 2xl:text-[15px]';
+            ? 'px-1.5 xl:px-2.5 py-1.5 text-[11.5px] xl:text-sm'
+            : 'px-1.5 xl:px-2.5 2xl:px-3 py-1.5 text-[11.5px] xl:text-[13.5px] 2xl:text-[15px]';
         return $active
             ? "inline-flex items-center gap-1 xl:gap-1.5 {$pad} rounded-lg font-bold shadow-sm transition whitespace-nowrap shrink-0 {$activeRing}"
             : "inline-flex items-center gap-1 xl:gap-1.5 {$pad} rounded-lg font-medium text-slate-200 hover:bg-white/10 hover:text-white transition whitespace-nowrap shrink-0";
@@ -31,8 +31,8 @@
 
 {{-- Barre de navigation HORIZONTALE Bleu Nuit (#14213D) avec icônes Lucide multicolores --}}
 <nav class="sticky top-0 z-40 w-full max-w-full bg-[#14213D] text-white border-b border-white/10 shadow-md">
-    <div class="w-full max-w-full px-2.5 sm:px-5 xl:px-6">
-        <div class="flex items-center justify-between h-16 gap-1.5 sm:gap-2 xl:gap-4 min-w-0">
+    <div class="w-full max-w-full px-2.5 sm:px-4 lg:px-3 xl:px-6">
+        <div class="flex items-center justify-between h-16 gap-1 xl:gap-3 min-w-0">
             {{-- Gauche : Logo & Entreprise --}}
             <a href="{{ route('dashboard') }}" class="flex items-center gap-1.5 xl:gap-2.5 min-w-0 shrink lg:shrink-0">
                 @if ($logoUrl)
@@ -43,10 +43,10 @@
                     </span>
                 @endif
                 <div class="leading-tight min-w-0">
-                    <div class="font-extrabold tracking-tight text-[13px] sm:text-sm xl:text-lg text-white whitespace-nowrap truncate">
+                    <div class="font-extrabold tracking-tight text-[12px] sm:text-sm xl:text-lg text-white whitespace-nowrap truncate">
                         STOCKPRO <span class="text-[#10B981]">CLOUD</span>
                     </div>
-                    <div class="text-[10px] sm:text-xs text-slate-300 truncate max-w-[85px] sm:max-w-[140px] lg:max-w-[100px] xl:max-w-[160px]" title="{{ $companyName }}">
+                    <div class="text-[10px] sm:text-xs text-slate-300 truncate max-w-[85px] sm:max-w-[140px] lg:max-w-[90px] xl:max-w-[160px]" title="{{ $companyName }}">
                         {{ $companyName }}
                     </div>
                 </div>
@@ -57,7 +57,7 @@
                 {{-- Tableau de bord : Bleu (#2563EB) --}}
                 <a href="{{ route('dashboard') }}"
                    class="{{ $topItemClass($dashboardActive, 'bg-[#2563EB]/25 text-white ring-1 ring-[#2563EB]/60') }}">
-                    <x-icon name="layout-dashboard" class="w-4 h-4 text-[#60A5FA]" />
+                    <x-icon name="layout-dashboard" class="w-3.5 h-3.5 xl:w-4 xl:h-4 text-[#60A5FA]" />
                     <span>Tableau de bord</span>
                 </a>
 
@@ -66,9 +66,9 @@
                     <div x-data="{ open: false }" @click.outside="open = false" class="relative shrink-0">
                         <button type="button" @click="open = !open"
                                 class="{{ $topItemClass($commercialActive, 'bg-[#EC4899]/25 text-white ring-1 ring-[#EC4899]/60') }}">
-                            <x-icon name="shopping-cart" class="w-4 h-4 text-[#F472B6]" />
+                            <x-icon name="shopping-cart" class="w-3.5 h-3.5 xl:w-4 xl:h-4 text-[#F472B6]" />
                             <span>Commercial</span>
-                            <x-icon name="chevron-down" class="w-3.5 h-3.5 text-slate-300 transition-transform" x-bind:class="open ? 'rotate-180' : ''" />
+                            <x-icon name="chevron-down" class="w-3 h-3 xl:w-3.5 xl:h-3.5 text-slate-300 transition-transform" x-bind:class="open ? 'rotate-180' : ''" />
                         </button>
                         <div x-show="open" x-cloak x-transition.opacity.duration.150ms
                              class="absolute left-0 mt-2 w-60 rounded-xl bg-[#1C2E52] border border-white/10 shadow-2xl p-1.5 space-y-0.5 z-50">
@@ -125,9 +125,9 @@
                     <div x-data="{ open: false }" @click.outside="open = false" class="relative shrink-0">
                         <button type="button" @click="open = !open"
                                 class="{{ $topItemClass($catalogActive, 'bg-[#06B6D4]/25 text-white ring-1 ring-[#06B6D4]/60') }}">
-                            <x-icon name="warehouse" class="w-4 h-4 text-[#22D3EE]" />
+                            <x-icon name="warehouse" class="w-3.5 h-3.5 xl:w-4 xl:h-4 text-[#22D3EE]" />
                             <span>Stock</span>
-                            <x-icon name="chevron-down" class="w-3.5 h-3.5 text-slate-300 transition-transform" x-bind:class="open ? 'rotate-180' : ''" />
+                            <x-icon name="chevron-down" class="w-3 h-3 xl:w-3.5 xl:h-3.5 text-slate-300 transition-transform" x-bind:class="open ? 'rotate-180' : ''" />
                         </button>
                         <div x-show="open" x-cloak x-transition.opacity.duration.150ms
                              class="absolute left-0 mt-2 w-60 rounded-xl bg-[#1C2E52] border border-white/10 shadow-2xl p-1.5 space-y-0.5 z-50">
@@ -184,9 +184,9 @@
                     <div x-data="{ open: false }" @click.outside="open = false" class="relative shrink-0">
                         <button type="button" @click="open = !open"
                                 class="{{ $topItemClass($supplyActive, 'bg-[#F97316]/25 text-white ring-1 ring-[#F97316]/60') }}">
-                            <x-icon name="truck" class="w-4 h-4 text-[#FB923C]" />
+                            <x-icon name="truck" class="w-3.5 h-3.5 xl:w-4 xl:h-4 text-[#FB923C]" />
                             <span>Achats</span>
-                            <x-icon name="chevron-down" class="w-3.5 h-3.5 text-slate-300 transition-transform" x-bind:class="open ? 'rotate-180' : ''" />
+                            <x-icon name="chevron-down" class="w-3 h-3 xl:w-3.5 xl:h-3.5 text-slate-300 transition-transform" x-bind:class="open ? 'rotate-180' : ''" />
                         </button>
                         <div x-show="open" x-cloak x-transition.opacity.duration.150ms
                              class="absolute left-0 mt-2 w-52 rounded-xl bg-[#1C2E52] border border-white/10 shadow-2xl p-1.5 space-y-0.5 z-50">
@@ -211,9 +211,9 @@
                     <div x-data="{ open: false }" @click.outside="open = false" class="relative shrink-0">
                         <button type="button" @click="open = !open"
                                 class="{{ $topItemClass($financeActive, 'bg-[#15803D]/35 text-white ring-1 ring-[#10B981]/60') }}">
-                            <x-icon name="wallet" class="w-4 h-4 text-[#34D399]" />
+                            <x-icon name="wallet" class="w-3.5 h-3.5 xl:w-4 xl:h-4 text-[#34D399]" />
                             <span>Finances</span>
-                            <x-icon name="chevron-down" class="w-3.5 h-3.5 text-slate-300 transition-transform" x-bind:class="open ? 'rotate-180' : ''" />
+                            <x-icon name="chevron-down" class="w-3 h-3 xl:w-3.5 xl:h-3.5 text-slate-300 transition-transform" x-bind:class="open ? 'rotate-180' : ''" />
                         </button>
                         <div x-show="open" x-cloak x-transition.opacity.duration.150ms
                              class="absolute right-0 mt-2 w-56 rounded-xl bg-[#1C2E52] border border-white/10 shadow-2xl p-1.5 space-y-0.5 z-50">
@@ -238,10 +238,10 @@
                     <div x-data="{ open: false }" @click.outside="open = false" class="relative shrink-0">
                         <button type="button" @click="open = !open"
                                 class="{{ $topItemClass($adminActive, 'bg-[#64748B]/35 text-white ring-1 ring-slate-400/60') }}">
-                            <x-icon name="shield-check" class="w-4 h-4 text-slate-300" />
+                            <x-icon name="shield-check" class="w-3.5 h-3.5 xl:w-4 xl:h-4 text-slate-300" />
                             <span class="2xl:hidden">Admin</span>
                             <span class="hidden 2xl:inline">Administration</span>
-                            <x-icon name="chevron-down" class="w-3.5 h-3.5 text-slate-300 transition-transform" x-bind:class="open ? 'rotate-180' : ''" />
+                            <x-icon name="chevron-down" class="w-3 h-3 xl:w-3.5 xl:h-3.5 text-slate-300 transition-transform" x-bind:class="open ? 'rotate-180' : ''" />
                         </button>
                         <div x-show="open" x-cloak x-transition.opacity.duration.150ms
                              class="absolute right-0 mt-2 w-56 rounded-xl bg-[#1C2E52] border border-white/10 shadow-2xl p-1.5 space-y-0.5 z-50">
