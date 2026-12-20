@@ -185,7 +185,7 @@
                                 <td class="px-4 py-3">
                                     <div class="flex items-center gap-3">
                                         @if ($product->photo_path)
-                                            <img src="{{ Storage::url($product->photo_path) }}" alt="{{ $product->designation }}" class="h-10 w-10 rounded object-cover shrink-0" />
+                                            <img src="{{ app(\App\Services\TenantStorageService::class)->mediaUrl($product->photo_path) }}" alt="{{ $product->designation }}" class="h-10 w-10 rounded object-cover shrink-0" />
                                         @endif
                                         <div>
                                             <a href="{{ route('products.show', $product) }}" class="font-medium text-[#101d35] hover:text-[#18bd8b] hover:underline">
@@ -246,7 +246,7 @@
                                                     'expiry_date'          => $product->expiry_date?->format('Y-m-d'),
                                                     'warranty_months'      => (int) ($product->warranty_months ?? 0),
                                                     'created_at_formatted' => $product->created_at?->format('d/m/Y') ?? '',
-                                                    'photo_url'            => $product->photo_path ? Storage::url($product->photo_path) : null,
+                                                    'photo_url'            => $product->photo_path ? app(\App\Services\TenantStorageService::class)->mediaUrl($product->photo_path) : null,
                                                 ];
                                             @endphp
                                             <button type="button"

@@ -28,8 +28,9 @@ class UserRequest extends FormRequest
             'is_active'            => ['nullable', 'boolean'],
             'password'             => [$user ? 'nullable' : 'required', 'string', 'min:8', 'confirmed'],
             'role'                 => ['required', Rule::exists('roles', 'name')->where('company_id', $companyId)],
-            'direct_permissions'   => ['nullable', 'array'],
-            'direct_permissions.*' => ['string', Rule::in(array_keys(PermissionCatalog::all()))],
+            'direct_permissions'      => ['nullable', 'array'],
+            'direct_permissions.*'    => ['string', Rule::in(array_keys(PermissionCatalog::all()))],
+            'skip_email_verification' => ['nullable', 'boolean'],
         ];
     }
 }

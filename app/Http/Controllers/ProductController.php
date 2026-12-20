@@ -12,11 +12,11 @@ use App\Models\Store;
 use App\Models\Supplier;
 use App\Services\AuditService;
 use App\Services\BarcodeService;
+use App\Services\TenantStorageService;
 use App\Support\BusinessSectorCatalog;
 use App\Support\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Maatwebsite\Excel\Facades\Excel;
 
@@ -98,14 +98,14 @@ class ProductController extends Controller
     /**
      * Enregistre un nouveau produit.
      */
-    public function store(ProductRequest $request, BarcodeService $barcodes): RedirectResponse
+    public function store(ProductRequest $request, BarcodeService $barcodes, TenantStorageService $tenantStorage): RedirectResponse
     {
         $data = $request->validated();
         unset($data['remove_photo']);
         $data = $this->prepareBarcodeAndUnits($data, $barcodes);
 
         if ($request->hasFile('photo')) {
-            $data['photo_path'] = $request->file('photo')->store('products/' . TenantContext::id(), 'public');
+            $data['photo_path'] = $tenantStorage->storeUploadedFile($request->file('photo'), 'products');
         }
 
         $product = Product::create($data);
@@ -153,7 +153,7 @@ class ProductController extends Controller
     /**
      * Met à jour un produit.
      */
-    public function update(ProductRequest $request, Product $product, BarcodeService $barcodes): RedirectResponse
+    public function update(ProductRequest $request, Product $product, BarcodeService $barcodes, TenantStorageService $tenantStorage): RedirectResponse
     {
         $data = $request->validated();
         $removePhoto = ! empty($data['remove_photo']);
@@ -161,14 +161,10 @@ class ProductController extends Controller
         $data = $this->prepareBarcodeAndUnits($data, $barcodes);
 
         if ($request->hasFile('photo')) {
-            if ($product->photo_path && Storage::disk('public')->exists($product->photo_path)) {
-                Storage::disk('public')->delete($product->photo_path);
-            }
-            $data['photo_path'] = $request->file('photo')->store('products/' . TenantContext::id(), 'public');
+            $tenantStorage->deleteMedia($product->photo_path);
+            $data['photo_path'] = $tenantStorage->storeUploadedFile($request->file('photo'), 'products');
         } elseif ($removePhoto) {
-            if ($product->photo_path && Storage::disk('public')->exists($product->photo_path)) {
-                Storage::disk('public')->delete($product->photo_path);
-            }
+            $tenantStorage->deleteMedia($product->photo_path);
             $data['photo_path'] = null;
         }
 

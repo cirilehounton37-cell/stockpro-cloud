@@ -50,7 +50,7 @@
                 'expiry_date'          => (string) old('expiry_date', $editErrorProduct->expiry_date?->format('Y-m-d') ?? ''),
                 'warranty_months'      => (int) old('warranty_months', $editErrorProduct->warranty_months ?? 0),
                 'created_at_formatted' => $editErrorProduct->created_at?->format('d/m/Y') ?? now()->format('d/m/Y'),
-                'photo_url'            => $editErrorProduct->photo_path ? \Illuminate\Support\Facades\Storage::url($editErrorProduct->photo_path) : null,
+                'photo_url'            => $editErrorProduct->photo_path ? app(\App\Services\TenantStorageService::class)->mediaUrl($editErrorProduct->photo_path) : null,
             ] : null),
             lookupUrl: @js(route('api.products.by-barcode')),
             generateUrl: @js(route('api.products.generate-barcode')),

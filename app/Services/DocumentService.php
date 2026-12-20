@@ -6,7 +6,6 @@ use App\Models\Company;
 use App\Models\PaymentMethod;
 use App\Models\Setting;
 use App\Support\TenantContext;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * Prépare les métadonnées d'entreprise (logo base64, coordonnées, mentions)
@@ -25,8 +24,8 @@ class DocumentService
         $footer = $company?->invoice_footer ?: 'Merci pour votre confiance !';
 
         $logoDataUri = null;
-        if ($company?->logo_path && Storage::disk('public')->exists($company->logo_path)) {
-            $bytes = Storage::disk('public')->get($company->logo_path);
+        $storage = app(TenantStorageService::class);
+        if ($company?->logo_path && ($bytes = $storage->readMediaBytes($company->logo_path)) !== null) {
             $ext = strtolower(pathinfo($company->logo_path, PATHINFO_EXTENSION)) ?: 'png';
             $mime = $ext === 'jpg' ? 'jpeg' : $ext;
             $logoDataUri = 'data:image/' . $mime . ';base64,' . base64_encode($bytes);

@@ -37,9 +37,45 @@ services:
       - key: QUEUE_CONNECTION
         value: sync
       - key: FILESYSTEM_DISK
-        value: public
-      - key: RUN_SEED
+        value: local
+      - key: MEDIA_DISK
+        value: s3
+      - key: BACKUP_DISK
+        value: s3
+      - key: AUTO_BACKUP_ENABLED
         value: "true"
+      - key: VERIFY_EMAIL_REQUIRED
+        value: "false"
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
+      - key: AWS_DEFAULT_REGION
+        value: auto
+      - key: AWS_BUCKET
+        sync: false
+      - key: AWS_ENDPOINT
+        sync: false
+      - key: AWS_USE_PATH_STYLE_ENDPOINT
+        value: "true"
+      - key: MAIL_MAILER
+        value: smtp
+      - key: MAIL_SCHEME
+        value: smtp
+      - key: MAIL_HOST
+        value: smtp-relay.brevo.com
+      - key: MAIL_PORT
+        value: "587"
+      - key: MAIL_USERNAME
+        sync: false
+      - key: MAIL_PASSWORD
+        sync: false
+      - key: MAIL_FROM_ADDRESS
+        sync: false
+      - key: MAIL_FROM_NAME
+        value: STOCKPRO CLOUD
+      - key: RUN_SEED
+        value: "true" # Passer à "false" après le premier déploiement (DatabaseSeeder ignore ensuite les redémarrages)
       - key: SUPER_ADMIN_EMAIL
         value: superadmin@stockpro.cloud
       - key: SUPER_ADMIN_PASSWORD

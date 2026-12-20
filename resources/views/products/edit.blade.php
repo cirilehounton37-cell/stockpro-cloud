@@ -94,7 +94,7 @@
                         <x-input-label for="photo" value="Photo (jpeg/png/webp, max 2 Mo)" />
                         @if ($product->photo_path)
                             <div class="my-2">
-                                <img src="{{ Storage::url($product->photo_path) }}" alt="{{ $product->designation }}" class="h-20 w-20 rounded object-cover" />
+                                <img src="{{ app(\App\Services\TenantStorageService::class)->mediaUrl($product->photo_path) }}" alt="{{ $product->designation }}" class="h-20 w-20 rounded object-cover" />
                             </div>
                         @endif
                         <input id="photo" name="photo" type="file" class="mt-1 block w-full text-sm" accept="image/jpeg,image/png,image/webp" />

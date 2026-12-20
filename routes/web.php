@@ -25,6 +25,7 @@ use App\Http\Controllers\StockLossController;
 use App\Http\Controllers\StockMovementController;
 use App\Http\Controllers\StoreController;
 use App\Http\Controllers\SupplierController;
+use App\Http\Controllers\TenantFileController;
 use App\Http\Controllers\TrackingController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\SuperAdmin\AuditController as SuperAdminAuditController;
@@ -49,6 +50,9 @@ Route::middleware('auth')->group(function () {
 });
 
 Route::middleware(['auth', 'tenant'])->group(function () {
+
+    // ---- Fichiers média isolés par entreprise (S3 / R2 / B2 / Local) ----
+    Route::get('tenant/files', [TenantFileController::class, 'show'])->name('tenant.files.show');
 
     // ---- Catégories ----
     Route::get('categories', [CategoryController::class, 'index'])
@@ -272,6 +276,13 @@ Route::middleware(['auth', 'tenant'])->group(function () {
         Route::post('settings/payment-methods/{paymentMethod}/default', [SettingController::class, 'setDefaultPaymentMethod'])->name('settings.payment-methods.default');
         Route::get('settings/backup', [SettingController::class, 'backup'])->name('settings.backup');
         Route::post('settings/restore', [SettingController::class, 'restore'])->name('settings.restore');
+        Route::post('settings/backups/snapshot', [SettingController::class, 'createSnapshot'])->name('settings.backups.snapshot');
+        Route::get('settings/backups/{filename}/download', [SettingController::class, 'downloadSnapshot'])
+            ->where('filename', '[A-Za-z0-9._-]+')->name('settings.backups.download');
+        Route::post('settings/backups/{filename}/restore', [SettingController::class, 'restoreSnapshot'])
+            ->where('filename', '[A-Za-z0-9._-]+')->name('settings.backups.restore');
+        Route::delete('settings/backups/{filename}', [SettingController::class, 'deleteSnapshot'])
+            ->where('filename', '[A-Za-z0-9._-]+')->name('settings.backups.destroy');
     });
 });
 

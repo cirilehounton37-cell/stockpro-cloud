@@ -17,26 +17,28 @@ use App\Models\StockMovement;
 use App\Models\Supplier;
 use App\Services\AuditService;
 use App\Services\BackupService;
+use App\Services\TenantStorageService;
 use App\Support\BusinessSectorCatalog;
 use App\Support\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class SettingController extends Controller
 {
     public function __construct(
         private readonly AuditService $auditService,
+        private readonly TenantStorageService $tenantStorage,
     ) {}
 
     /**
      * Formulaire complet des paramètres de l'entreprise.
      */
-    public function edit(): View
+    public function edit(BackupService $backupService): View
     {
         $companyModel = Company::findOrFail(TenantContext::id());
         $companyPrefs = is_array($companyModel->settings) ? $companyModel->settings : [];
@@ -69,8 +71,20 @@ class SettingController extends Controller
         $sectors = BusinessSectorCatalog::SECTORS;
         $availableSaleMethods = BusinessSectorCatalog::SALE_METHODS;
         $paymentMethods = PaymentMethod::orderBy('sort_order')->orderBy('id')->get();
+        $snapshots = $backupService->listSnapshots($companyModel);
+        $mediaDisk = $this->tenantStorage->mediaDiskName();
+        $backupDisk = $this->tenantStorage->backupDiskName();
 
-        return view('settings.edit', compact('company', 'companyModel', 'paymentMethods', 'sectors', 'availableSaleMethods'));
+        return view('settings.edit', compact(
+            'company',
+            'companyModel',
+            'paymentMethods',
+            'sectors',
+            'availableSaleMethods',
+            'snapshots',
+            'mediaDisk',
+            'backupDisk'
+        ));
     }
 
     /**
@@ -102,15 +116,15 @@ class SettingController extends Controller
         $logoPath = $companyModel->logo_path;
 
         if ($request->boolean('remove_logo') && $logoPath) {
-            Storage::disk('public')->delete($logoPath);
+            $this->tenantStorage->deleteMedia($logoPath);
             $logoPath = null;
         }
 
         if ($request->hasFile('logo')) {
             if ($logoPath) {
-                Storage::disk('public')->delete($logoPath);
+                $this->tenantStorage->deleteMedia($logoPath);
             }
-            $logoPath = $request->file('logo')->store('logos/' . $companyModel->id, 'public');
+            $logoPath = $this->tenantStorage->storeUploadedFile($request->file('logo'), 'logos', $companyModel->id);
         }
 
         $sector = $data['business_sector'] ?? ($companyModel->business_sector ?: 'commerce_general');
@@ -321,6 +335,104 @@ class SettingController extends Controller
             'success',
             "Sauvegarde restaurée ({$restoredCounts['categories']} catégories, {$restoredCounts['products']} produits, {$restoredCounts['clients']} clients, {$restoredCounts['suppliers']} fournisseurs, {$restoredCounts['sales']} ventes, {$restoredCounts['purchases']} achats, {$restoredCounts['expenses']} dépenses)."
         );
+    }
+
+    /**
+     * Crée immédiatement un point de sauvegarde cloud pour l'entreprise active.
+     */
+    public function createSnapshot(BackupService $backupService): RedirectResponse
+    {
+        $company = Company::findOrFail(TenantContext::id());
+
+        try {
+            $path = $backupService->storeSnapshot($company);
+        } catch (\Throwable $e) {
+            return back()->with('error', 'Impossible d\'enregistrer le point de sauvegarde : ' . $e->getMessage());
+        }
+
+        $this->auditService->log(
+            'settings.snapshot_created',
+            "Point de sauvegarde créé : " . basename($path),
+            $company
+        );
+
+        return redirect()->route('settings.edit')->with('success', 'Point de sauvegarde enregistré dans le stockage persistant.');
+    }
+
+    /**
+     * Télécharge un snapshot stocké appartenant strictement à l'entreprise active.
+     */
+    public function downloadSnapshot(string $filename, BackupService $backupService): Response
+    {
+        $company = Company::findOrFail(TenantContext::id());
+        $content = $backupService->readSnapshot($company, $filename);
+
+        if ($content === null) {
+            abort(404, 'Sauvegarde introuvable pour cette entreprise.');
+        }
+
+        $this->auditService->log(
+            'settings.snapshot_downloaded',
+            "Téléchargement du snapshot {$filename}",
+            $company
+        );
+
+        return response($content, 200, [
+            'Content-Type'        => 'application/json; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="' . basename($filename) . '"',
+        ]);
+    }
+
+    /**
+     * Restaure directement un snapshot stocké de l'entreprise active.
+     */
+    public function restoreSnapshot(string $filename, BackupService $backupService): RedirectResponse
+    {
+        $company = Company::findOrFail(TenantContext::id());
+        $raw = $backupService->readSnapshot($company, $filename);
+
+        if ($raw === null) {
+            abort(404, 'Sauvegarde introuvable pour cette entreprise.');
+        }
+
+        $data = json_decode($raw, true);
+        if (! is_array($data) || ($data['platform'] ?? '') !== 'STOCKPRO CLOUD') {
+            return back()->with('error', 'Fichier de sauvegarde JSON invalide.');
+        }
+
+        $restoredCounts = $backupService->restorePayload($company, $data);
+
+        $this->auditService->log(
+            'settings.snapshot_restored',
+            "Restauration depuis snapshot cloud {$filename}",
+            $company,
+            $restoredCounts
+        );
+
+        return redirect()->route('settings.edit')->with(
+            'success',
+            "Snapshot « {$filename} » restauré ({$restoredCounts['products']} produits, {$restoredCounts['sales']} ventes, {$restoredCounts['purchases']} achats)."
+        );
+    }
+
+    /**
+     * Supprime un snapshot stocké de l'entreprise active.
+     */
+    public function deleteSnapshot(string $filename, BackupService $backupService): RedirectResponse
+    {
+        $company = Company::findOrFail(TenantContext::id());
+
+        if (! $backupService->deleteSnapshot($company, $filename)) {
+            abort(404, 'Sauvegarde introuvable pour cette entreprise.');
+        }
+
+        $this->auditService->log(
+            'settings.snapshot_deleted',
+            "Suppression du snapshot {$filename}",
+            $company
+        );
+
+        return redirect()->route('settings.edit')->with('success', 'Point de sauvegarde supprimé.');
     }
 
     /**

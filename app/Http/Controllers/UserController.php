@@ -7,8 +7,10 @@ use App\Models\User;
 use App\Services\AuditService;
 use App\Support\PermissionCatalog;
 use App\Support\TenantContext;
+use Illuminate\Auth\Events\Registered;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Spatie\Permission\Models\Role;
 
 class UserController extends Controller
@@ -38,18 +40,37 @@ class UserController extends Controller
         $data = $request->validated();
         $role = $data['role'];
         $directPermissions = $data['direct_permissions'] ?? [];
-        unset($data['role'], $data['direct_permissions']);
+        $skipVerification = $request->boolean('skip_email_verification');
+        unset($data['role'], $data['direct_permissions'], $data['skip_email_verification']);
+
+        $requireVerification = (bool) config('app.require_email_verification', false);
 
         $data['company_id'] = TenantContext::id();
         $data['is_active'] = $request->boolean('is_active', true);
         $data['password'] = Hash::make($data['password']);
+        if (! $requireVerification || $skipVerification) {
+            $data['email_verified_at'] = now();
+        }
+
         $user = User::create($data);
         $user->syncRoles($role);
         $user->syncPermissions($directPermissions);
 
+        $message = 'Employé / utilisateur créé avec succès';
+        if ($requireVerification && ! $skipVerification) {
+            try {
+                event(new Registered($user));
+                $message .= ' — un e-mail de vérification lui a été envoyé.';
+            } catch (\Throwable $e) {
+                Log::warning("[STOCKPRO] Échec d'envoi d'e-mail de vérification pour {$user->email} : " . $e->getMessage());
+                $user->forceFill(['email_verified_at' => now()])->save();
+                $message .= ' (compte activé automatiquement suite à une erreur SMTP).';
+            }
+        }
+
         AuditService::log('user.created', "Création de l'utilisateur {$user->email} (rôle : {$role})", $user);
 
-        return redirect()->route('admin.users.index')->with('success', 'Employé / utilisateur créé avec succès');
+        return redirect()->route('admin.users.index')->with('success', $message);
     }
 
     public function edit(User $user)

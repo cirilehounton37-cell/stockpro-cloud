@@ -123,4 +123,8 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+    'auto_backup_enabled' => env('AUTO_BACKUP_ENABLED', true),
+
+    'require_email_verification' => env('VERIFY_EMAIL_REQUIRED', false),
+
 ];

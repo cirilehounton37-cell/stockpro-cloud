@@ -55,9 +55,15 @@
         <input id="attachment" name="attachment" type="file" accept=".jpg,.jpeg,.png,.webp,.pdf"
                class="mt-1 block w-full text-sm text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-[#101d35] file:text-white hover:file:bg-[#172b49]" />
         @if (!empty($expense?->attachment_path))
-            <a href="{{ Storage::url($expense->attachment_path) }}" target="_blank" class="inline-block mt-1 text-xs text-emerald-700 font-semibold hover:underline">
-                Voir le justificatif actuel →
-            </a>
+            <div class="mt-1.5 flex flex-wrap items-center gap-4">
+                <a href="{{ app(\App\Services\TenantStorageService::class)->mediaUrl($expense->attachment_path) }}" target="_blank" class="text-xs text-emerald-700 font-semibold hover:underline">
+                    Voir le justificatif actuel →
+                </a>
+                <label class="inline-flex items-center gap-1.5 text-xs text-red-600 font-medium cursor-pointer">
+                    <input type="checkbox" name="remove_attachment" value="1" class="rounded border-slate-300 text-red-600 focus:ring-red-500">
+                    <span>Supprimer ce justificatif</span>
+                </label>
+            </div>
         @endif
         <x-input-error :messages="$errors->get('attachment')" class="mt-2" />
     </div>

@@ -44,7 +44,7 @@
                         'expiry_date'          => $product->expiry_date?->format('Y-m-d'),
                         'warranty_months'      => (int) ($product->warranty_months ?? 0),
                         'created_at_formatted' => $product->created_at?->format('d/m/Y') ?? '',
-                        'photo_url'            => $product->photo_path ? Storage::url($product->photo_path) : null,
+                        'photo_url'            => $product->photo_path ? app(\App\Services\TenantStorageService::class)->mediaUrl($product->photo_path) : null,
                     ];
                 @endphp
                 <button type="button" @click="$dispatch('open-product-edit', @js($editPayloadShow))" class="sp-btn-orange">
@@ -65,7 +65,7 @@
                 <div class="lg:col-span-2 space-y-3 text-sm">
                     <div class="flex items-start gap-4">
                         @if ($product->photo_path)
-                            <img src="{{ Storage::url($product->photo_path) }}" alt="{{ $product->designation }}" class="h-28 w-28 rounded-lg object-cover shrink-0 border border-gray-200" />
+                            <img src="{{ app(\App\Services\TenantStorageService::class)->mediaUrl($product->photo_path) }}" alt="{{ $product->designation }}" class="h-28 w-28 rounded-lg object-cover shrink-0 border border-gray-200" />
                         @endif
                         <div class="space-y-1.5">
                             <h3 class="text-lg font-bold text-[#101d35]">{{ $product->designation }}</h3>

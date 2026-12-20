@@ -14,6 +14,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->trustProxies(at: '*');
         $middleware->appendToGroup('web', \App\Http\Middleware\SecurityHeaders::class);
+        $middleware->appendToGroup('web', \App\Http\Middleware\TriggerDueBackup::class);
 
         $middleware->alias([
             'role' => \Spatie\Permission\Middleware\RoleMiddleware::class,
@@ -21,6 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'role_or_permission' => \Spatie\Permission\Middleware\RoleOrPermissionMiddleware::class,
             'tenant' => \App\Http\Middleware\ResolveTenant::class,
             'super_admin' => \App\Http\Middleware\EnsureSuperAdmin::class,
+            'verified' => \App\Http\Middleware\EnsureEmailVerifiedIfEnabled::class,
         ]);
 
         // Résoudre le contexte entreprise AVANT SubstituteBindings pour que le binding

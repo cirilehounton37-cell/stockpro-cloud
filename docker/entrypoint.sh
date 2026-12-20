@@ -32,7 +32,7 @@ until php artisan migrate --force; do
     sleep 3
 done
 
-# Seed initial uniquement si explicitement demandé via RUN_SEED=true
+# Seed initial uniquement au premier démarrage (DatabaseSeeder reste gardé contre la recréation des comptes démo)
 if [ "${RUN_SEED:-false}" = "true" ]; then
     php artisan db:seed --force
 fi
@@ -41,5 +41,22 @@ php artisan optimize:clear
 php artisan config:cache
 php artisan route:cache
 php artisan view:cache
+
+# Préparer et limiter la taille du journal du planificateur sous www-data
+touch storage/logs/scheduler.log
+chown www-data:www-data storage/logs/scheduler.log
+if [ "$(wc -c < storage/logs/scheduler.log)" -gt 5242880 ]; then
+    tail -n 500 storage/logs/scheduler.log > storage/logs/scheduler.log.tmp && mv storage/logs/scheduler.log.tmp storage/logs/scheduler.log
+    chown www-data:www-data storage/logs/scheduler.log
+fi
+
+# Démarrer le planificateur Laravel en boucle supervisée sous www-data
+su -s /bin/sh www-data -c '
+    while true; do
+        php artisan schedule:work >> storage/logs/scheduler.log 2>&1 || true
+        echo "[STOCKPRO] $(date -Is) schedule:work arrêté, relance dans 5s..." >> storage/logs/scheduler.log
+        sleep 5
+    done
+' &
 
 exec apache2-foreground

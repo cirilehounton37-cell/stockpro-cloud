@@ -72,6 +72,15 @@
                         </details>
                     @endif
 
+                    @if (config('app.require_email_verification'))
+                        <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5">
+                            <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                                <input type="checkbox" name="skip_email_verification" value="1" @checked(old('skip_email_verification')) class="rounded border-gray-300 text-[#18bd8b] focus:ring-[#18bd8b]">
+                                <span>Activer immédiatement le compte sans attendre la vérification par e-mail (compte interne)</span>
+                            </label>
+                        </div>
+                    @endif
+
                     <div class="flex items-center gap-4 pt-2">
                         <x-primary-button>Créer l'employé</x-primary-button>
                         <a href="{{ route('admin.users.index') }}" class="text-sm text-gray-600 hover:underline">Annuler</a>

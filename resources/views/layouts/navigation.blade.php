@@ -4,8 +4,9 @@
     $companyName = $company?->name ?: 'STOCKPRO CLOUD';
     $companyPrefs = is_array($company?->settings) ? $company->settings : [];
     $compactNav = (bool) ($companyPrefs['compact_sidebar'] ?? false);
-    $logoUrl = ($company?->logo_path && \Illuminate\Support\Facades\Storage::disk('public')->exists($company->logo_path))
-        ? \Illuminate\Support\Facades\Storage::disk('public')->url($company->logo_path)
+    $tenantStorage = app(\App\Services\TenantStorageService::class);
+    $logoUrl = ($company?->logo_path && $tenantStorage->mediaExists($company->logo_path))
+        ? $tenantStorage->mediaUrl($company->logo_path)
         : null;
 
     $dashboardActive = request()->routeIs('dashboard');

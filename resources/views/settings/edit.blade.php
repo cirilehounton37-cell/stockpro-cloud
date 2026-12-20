@@ -1,6 +1,7 @@
 @php
-    $logoUrl = (!empty($company['logo_path']) && \Illuminate\Support\Facades\Storage::disk('public')->exists($company['logo_path']))
-        ? \Illuminate\Support\Facades\Storage::disk('public')->url($company['logo_path'])
+    $tenantStorage = app(\App\Services\TenantStorageService::class);
+    $logoUrl = (!empty($company['logo_path']) && $tenantStorage->mediaExists($company['logo_path']))
+        ? $tenantStorage->mediaUrl($company['logo_path'])
         : null;
 @endphp
 
@@ -317,11 +318,11 @@
                 </div>
             </div>
 
-            {{-- Sécurité, Plan & Sauvegarde --}}
+            {{-- Sécurité & Sauvegarde --}}
             <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-5">
                 <div class="border-b border-slate-100 pb-3">
-                    <h2 class="text-base font-bold text-[#101d35]">Sécurité, Abonnement & Sauvegarde</h2>
-                    <p class="text-xs text-slate-500">Contrôle d'accès et portabilité de vos données.</p>
+                    <h2 class="text-base font-bold text-[#101d35]">Sécurité & Sauvegarde Cloud</h2>
+                    <p class="text-xs text-slate-500">Contrôle d'accès, stockage persistant ({{ strtoupper($mediaDisk ?? 'public') }}) et sauvegardes automatiques quotidiennes ({{ strtoupper($backupDisk ?? 'local') }}).</p>
                 </div>
 
                 <div class="rounded-xl bg-[#101d35] text-white p-4 space-y-1.5">
@@ -379,6 +380,58 @@
                             Restaurer les données
                         </button>
                     </form>
+
+                    {{-- Points de sauvegarde automatiques & manuels --}}
+                    <div class="p-3 rounded-xl border border-slate-200 bg-white space-y-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <div>
+                                <div class="text-xs font-bold text-[#101d35]">Points de sauvegarde cloud</div>
+                                <div class="text-[11px] text-slate-500">Exécution quotidienne automatique + rétention 30 jours</div>
+                            </div>
+                            <form method="POST" action="{{ route('settings.backups.snapshot') }}">
+                                @csrf
+                                <button type="submit" class="px-2.5 py-1.5 rounded-lg bg-[#10B981] hover:bg-[#059669] text-white text-[11px] font-bold transition whitespace-nowrap">
+                                    + Créer maintenant
+                                </button>
+                            </form>
+                        </div>
+
+                        @if (!empty($snapshots))
+                            <div class="max-h-48 overflow-y-auto divide-y divide-slate-100 border border-slate-100 rounded-lg">
+                                @foreach ($snapshots as $snap)
+                                    <div class="px-2.5 py-2 flex items-center justify-between gap-2 text-xs">
+                                        <div class="min-w-0">
+                                            <div class="font-medium text-slate-800 truncate" title="{{ $snap['filename'] }}">{{ $snap['filename'] }}</div>
+                                            <div class="text-[11px] text-slate-500">{{ $snap['last_modified_formatted'] }} · {{ number_format(max(1, (int) ceil($snap['size'] / 1024)), 0, ',', ' ') }} Ko</div>
+                                        </div>
+                                        <div class="flex items-center gap-1.5 shrink-0">
+                                            <a href="{{ route('settings.backups.download', $snap['filename']) }}"
+                                               class="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold">
+                                                ↓
+                                            </a>
+                                            <form method="POST" action="{{ route('settings.backups.restore', $snap['filename']) }}"
+                                                  onsubmit="return confirm('Restaurer ce point de sauvegarde ? Les données manquantes seront réimportées.');">
+                                                @csrf
+                                                <button type="submit" class="px-2 py-1 rounded bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-semibold">
+                                                    Restaurer
+                                                </button>
+                                            </form>
+                                            <form method="POST" action="{{ route('settings.backups.destroy', $snap['filename']) }}"
+                                                  onsubmit="return confirm('Supprimer ce snapshot ?');">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="px-2 py-1 rounded bg-red-50 hover:bg-red-100 text-red-700 text-[11px] font-semibold">
+                                                    ×
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                @endforeach
+                            </div>
+                        @else
+                            <div class="text-[11px] text-slate-400 italic">Aucun point de sauvegarde enregistré pour le moment.</div>
+                        @endif
+                    </div>
                 </div>
             </div>
         </div>
