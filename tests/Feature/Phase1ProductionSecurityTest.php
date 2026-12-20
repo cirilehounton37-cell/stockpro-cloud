@@ -810,4 +810,65 @@ class Phase1ProductionSecurityTest extends TestCase
         app(DatabaseSeeder::class)->run();
         $this->assertDatabaseMissing('users', ['email' => 'vendeur@stockpro.cloud']);
     }
+
+    public function test_backblaze_checksum_defaults_and_company_logo_appears_in_settings_and_receipts(): void
+    {
+        $this->assertSame('when_required', config('filesystems.disks.s3.request_checksum_calculation'));
+        $this->assertSame('when_required', config('filesystems.disks.s3.response_checksum_validation'));
+
+        Storage::fake('s3');
+        config(['filesystems.media_disk' => 's3']);
+
+        [$company, $admin] = $this->createCompanyAdmin('Logo Corp', 'logocorp@phase1.test');
+
+        $logo = UploadedFile::fake()->image('cm7logo.png', 120, 120);
+        $this->actingAs($admin)
+            ->put(route('settings.update'), [
+                'company_name'        => 'CM7TECHNOLOGIE',
+                'currency'            => 'XOF',
+                'default_stock_alert' => 5,
+                'items_per_page'      => 20,
+                'logo'                => $logo,
+            ])
+            ->assertRedirect(route('settings.edit'));
+
+        $company->refresh();
+        $this->assertNotNull($company->logo_path);
+        Storage::disk('s3')->assertExists($company->logo_path);
+
+        // Paramètres affiche l'URL sécurisée du logo
+        $this->actingAs($admin)
+            ->get(route('settings.edit'))
+            ->assertOk()
+            ->assertSee(urlencode($company->logo_path), false);
+
+        // Facture A4 et reçu A5 intègrent bien logo_data_uri via DocumentService
+        $sale = TenantContext::runFor($company->id, function () use ($admin) {
+            return Sale::create([
+                'invoice_number' => 'FAC-LOGO-01',
+                'status'         => 'completed',
+                'total_amount'   => 10000,
+                'amount_paid'    => 10000,
+                'balance_due'    => 0,
+                'user_id'        => $admin->id,
+            ]);
+        });
+
+        $header = TenantContext::runFor($company->id, fn () => app(\App\Services\DocumentService::class)->companyHeader());
+        $this->assertStringStartsWith('data:image/png;base64,', (string) $header['logo_data_uri']);
+
+        $receiptHtml = view('sales.receipt', [
+            'sale'        => $sale->load(['items.product', 'payments', 'client', 'seller']),
+            'company'     => $header,
+            'methodLabel' => 'Espèces',
+        ])->render();
+        $this->assertStringContainsString($header['logo_data_uri'], $receiptHtml);
+
+        $invoiceHtml = view('documents.sale-invoice', [
+            'sale'        => $sale->load(['items.product', 'payments', 'client', 'seller']),
+            'company'     => $header,
+            'methodLabel' => 'Espèces',
+        ])->render();
+        $this->assertStringContainsString($header['logo_data_uri'], $invoiceHtml);
+    }
 }

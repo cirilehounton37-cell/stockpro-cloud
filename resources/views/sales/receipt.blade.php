@@ -24,6 +24,9 @@
 </head>
 <body>
     <div class="header">
+        @if (!empty($company['logo_data_uri']))
+            <img src="{{ $company['logo_data_uri'] }}" alt="Logo" style="max-height:44px; margin-bottom:5px;"><br>
+        @endif
         <h1>{{ $company['name'] }}</h1>
         @if ($company['address'])<div class="muted">{{ $company['address'] }}</div>@endif
         @if ($company['phone'])<div class="muted">Tél : {{ $company['phone'] }}</div>@endif

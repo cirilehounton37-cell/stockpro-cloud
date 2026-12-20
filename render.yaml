@@ -51,13 +51,17 @@ services:
       - key: AWS_SECRET_ACCESS_KEY
         sync: false
       - key: AWS_DEFAULT_REGION
-        value: auto
+        value: us-east-005
       - key: AWS_BUCKET
         sync: false
       - key: AWS_ENDPOINT
         sync: false
       - key: AWS_USE_PATH_STYLE_ENDPOINT
         value: "true"
+      - key: AWS_REQUEST_CHECKSUM_CALCULATION
+        value: when_required
+      - key: AWS_RESPONSE_CHECKSUM_VALIDATION
+        value: when_required
       - key: MAIL_MAILER
         value: smtp
       - key: MAIL_SCHEME
